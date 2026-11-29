@@ -26,6 +26,54 @@ const ICONE_ATIVO_INFO = {
   "BBDC4.SA": { tipo:"img", url:"https://www.google.com/s2/favicons?domain=bradesco.com.br&sz=128",      cor:"#003087" },
   "WEGE3.SA": { tipo:"img", url:"https://www.google.com/s2/favicons?domain=weg.net&sz=128",               cor:"#003087" },
   "MGLU3.SA": { tipo:"img", url:"https://www.google.com/s2/favicons?domain=magazineluiza.com.br&sz=128", cor:"#003087" },
+  // ── Mais 27 ações da B3 ──
+  // Cada domínio aqui foi VERIFICADO contra o serviço do Google antes de
+  // entrar: baixei o favicon de cada um e confirmei que volta HTTP 200 com
+  // imagem, em vez do 404 que o serviço dá pra domínio sem ícone. Quatro
+  // candidatas ficaram de fora justamente por darem 404 e seguem no
+  // círculo com a letra: BRAP4 (Bradespar), BRKM5 (Braskem), IRBR3 (IRB) e
+  // SMTO3 (São Martinho). Chutar domínio sem conferir encheria a lista de
+  // quadradinhos vazios — ou pior, do logo de outra empresa.
+  "ALPA4.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=alpargatas.com.br&sz=128", cor:"#003087" },
+  "AZZA3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=azzas2154.com.br&sz=128", cor:"#003087" },
+  "BEEF3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=minervafoods.com&sz=128", cor:"#003087" },
+  "BPAC11.SA":  { tipo:"img", url:"https://www.google.com/s2/favicons?domain=btgpactual.com&sz=128", cor:"#003087" },
+  "BRAV3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=bravaenergia.com&sz=128", cor:"#003087" },
+  "COGN3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=cogna.com.br&sz=128", cor:"#003087" },
+  "CPFE3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=cpfl.com.br&sz=128", cor:"#003087" },
+  "CPLE3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=copel.com&sz=128", cor:"#003087" },
+  "CYRE3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=cyrela.com.br&sz=128", cor:"#003087" },
+  "DXCO3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=dexco.com.br&sz=128", cor:"#003087" },
+  "ECOR3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=ecorodovias.com.br&sz=128", cor:"#003087" },
+  "ENEV3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=eneva.com.br&sz=128", cor:"#003087" },
+  "ENGI11.SA":  { tipo:"img", url:"https://www.google.com/s2/favicons?domain=energisa.com.br&sz=128", cor:"#003087" },
+  "GOAU4.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=gerdau.com.br&sz=128", cor:"#003087" },
+  "HYPE3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=hypera.com.br&sz=128", cor:"#003087" },
+  "ITSA4.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=itausa.com.br&sz=128", cor:"#003087" },
+  "KLBN11.SA":  { tipo:"img", url:"https://www.google.com/s2/favicons?domain=klabin.com.br&sz=128", cor:"#003087" },
+  "MBRF3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=marfrig.com.br&sz=128", cor:"#003087" },
+  "MRVE3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=mrv.com.br&sz=128", cor:"#003087" },
+  "MULT3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=multiplan.com.br&sz=128", cor:"#003087" },
+  "RDOR3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=rededorsaoluiz.com.br&sz=128", cor:"#003087" },
+  "SBSP3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=sabesp.com.br&sz=128", cor:"#003087" },
+  "SLCE3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=slcagricola.com.br&sz=128", cor:"#003087" },
+  "TAEE11.SA":  { tipo:"img", url:"https://www.google.com/s2/favicons?domain=taesa.com.br&sz=128", cor:"#003087" },
+  "TOTS3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=totvs.com&sz=128", cor:"#003087" },
+  "VBBR3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=vibraenergia.com.br&sz=128", cor:"#003087" },
+  "YDUQ3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=yduqs.com.br&sz=128", cor:"#003087" },
+
+  // ── Índices: bandeira do país, não logo ──
+  // Índice não tem empresa por trás, tem PAÍS. Bandeira é o que se
+  // reconhece de relance, e é o que o pedido original pedia ("ícone/
+  // bandeira do país"). Desenhada em SVG inline, e não emoji de bandeira: ele
+  // não renderiza no Windows, que mostra as duas letras do país,
+  // "BR", que é pior que o círculo com a inicial.
+  "^BVSP": { tipo:"bandeira", pais:"br", cor:"#009C3B" },
+  "^GSPC": { tipo:"bandeira", pais:"us", cor:"#3C3B6E" },
+  "^NDX":  { tipo:"bandeira", pais:"us", cor:"#3C3B6E" },
+  "^IXIC": { tipo:"bandeira", pais:"us", cor:"#3C3B6E" },
+  "^DJI":  { tipo:"bandeira", pais:"us", cor:"#3C3B6E" },
+
   // Commodities e forex — sem logo de empresa, símbolo dentro do círculo.
   // Cor de cada uma remete à própria commodity (ouro amarelo, cobre
   // alaranjado, WTI x Brent em tons diferentes de petróleo etc.) em vez de
@@ -71,6 +119,28 @@ const ICONE_ATIVO_INFO = {
 // cripto/ação carregam o logo real; commodity/forex e qualquer ticker sem
 // entrada no mapa (ou cuja imagem falhe ao carregar) caem no círculo com
 // símbolo/inicial, sempre pela cor de fallback certa.
+// As bandeiras, recortadas num círculo. Simplificadas de propósito: a
+// 26px, detalhe de estrela ou de faixa fina some e só suja o desenho.
+const BANDEIRAS = {
+  br: (
+    <>
+      <rect width="32" height="32" fill="#009C3B"/>
+      <path d="M16 4.5 29 16 16 27.5 3 16Z" fill="#FFDF00"/>
+      <circle cx="16" cy="16" r="5.4" fill="#002776"/>
+      <path d="M10.9 14.1c3.6-1.4 7.4-.6 10 1.6" stroke="#fff" strokeWidth="1.3" fill="none"/>
+    </>
+  ),
+  us: (
+    <>
+      <rect width="32" height="32" fill="#fff"/>
+      {[0,2,4,6,8,10,12].map(i => (
+        <rect key={i} y={i*2.46} width="32" height="2.46" fill="#B22234"/>
+      ))}
+      <rect width="14" height="17.2" fill="#3C3B6E"/>
+    </>
+  ),
+};
+
 export function IconeAtivo({ ticker, simbolo, corPadrao, tamanho=32 }){
   const [erro, setErro] = useState(false);
   const info = ICONE_ATIVO_INFO[ticker];
@@ -91,6 +161,20 @@ export function IconeAtivo({ ticker, simbolo, corPadrao, tamanho=32 }){
         decoding="async"
         onError={()=>setErro(true)}
       />
+    );
+  }
+
+  if(info?.tipo==="bandeira" && BANDEIRAS[info.pais]){
+    const id = `band-${info.pais}-${tamanho}`;
+    return (
+      <svg width={tamanho} height={tamanho} viewBox="0 0 32 32" style={{flexShrink:0}}
+           role="img" aria-label={simbolo||ticker}>
+        <defs><clipPath id={id}><circle cx="16" cy="16" r="16"/></clipPath></defs>
+        <g clipPath={`url(#${id})`}>{BANDEIRAS[info.pais]}</g>
+        {/* Aro escuro: sem ele a parte branca da bandeira dos EUA se funde
+            com o fundo claro no tema light e a borda do círculo desaparece. */}
+        <circle cx="16" cy="16" r="15.3" fill="none" stroke="rgba(0,0,0,.25)" strokeWidth="1.4"/>
+      </svg>
     );
   }
 
