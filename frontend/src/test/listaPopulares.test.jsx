@@ -1,0 +1,151 @@
+import { render, screen, fireEvent } from '@testing-library/react';
+import ListaPopulares, { POPULARES, ABAS, formatarVolume, formatarVariacao } from '../components/ListaPopulares.jsx';
+
+const a = (ticker, simbolo, nome, mercado, preco, pct, variacao, volume) => ({
+  ticker, simbolo, nome, mercado, moeda: 'BRL', preco,
+  variacao_pct: pct, variacao, alta: pct >= 0, volume,
+  atualizado_em: Date.UTC(2026, 10, 27), serie: [preco - variacao, preco],
+});
+
+const MERCADO = [
+  a('^BVSP', 'IBOV', 'Ibovespa', 'INDICE', 176573, -0.13, -227, 0),
+  a('USDBRL=X', 'USD/BRL', 'Dólar Comercial', 'FOREX', 5.43, 0.2, 0.011, 0),
+  a('PETR4.SA', 'PETR4', 'Petrobras PN', 'B3', 42.14, -2.43, -1.05, 64631100),
+  a('VALE3.SA', 'VALE3', 'Vale ON', 'B3', 61.4, -0.65, -0.4, 21000000),
+  a('BTC-USD', 'BTC', 'Bitcoin', 'CRIPTO', 60544, 1.2, 718, 1500000000),
+  a('GC=F', 'OURO', 'Ouro (futuro)', 'COMMODITY', 4327.9, -0.55, -23.9, 180000),
+  a('^GSPC', 'SPX', 'S&P 500', 'INDICE', 6800, 0.44, 29.8, 0),
+  a('^NDX', 'NDX', 'Nasdaq 100', 'INDICE', 25100, 0.81, 201, 0),
+  a('ALPA4.SA', 'ALPA4', 'Alpargatas PN', 'B3', 13.69, 9.9, 1.23, 500000),
+];
+
+describe('ListaPopulares — as abas', () => {
+  it('tem as cinco abas pedidas, e Popular começa selecionada', () => {
+    render(<ListaPopulares mercado={MERCADO}/>);
+    const abas = [...document.querySelectorAll('.lpop-aba')];
+    expect(abas.map(b => b.textContent)).toEqual(
+      ['Popular', 'Índices', 'Ações', 'Commodities', 'Criptomoedas']);
+    expect(abas[0].className).toMatch(/ativa/);
+    expect(abas[0].getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('Popular é curadoria: a ordem é a de POPULARES, não a do /mercado', () => {
+    render(<ListaPopulares mercado={MERCADO}/>);
+    const simbolos = [...document.querySelectorAll('.lpop-simbolo')].map(s => s.textContent);
+    expect(simbolos).toEqual(['IBOV', 'USD/BRL', 'PETR4', 'VALE3', 'BTC', 'OURO', 'SPX', 'NDX']);
+    // ALPA4 existe no /mercado mas NÃO é popular — não pode aparecer aqui
+    expect(simbolos).not.toContain('ALPA4');
+  });
+
+  it('os oito da aba Popular são os que o pedido listou', () => {
+    for (const t of ['^BVSP', 'GC=F', 'BTC-USD', 'VALE3.SA', 'PETR4.SA', '^GSPC', '^NDX', 'USDBRL=X']) {
+      expect(POPULARES).toContain(t);
+    }
+    expect(POPULARES).toHaveLength(8);
+  });
+
+  it('cada aba filtra pelo mercado do ativo', () => {
+    render(<ListaPopulares mercado={MERCADO}/>);
+    const clicar = (rotulo) => fireEvent.click(
+      [...document.querySelectorAll('.lpop-aba')].find(b => b.textContent === rotulo));
+    const simbolos = () => [...document.querySelectorAll('.lpop-simbolo')].map(s => s.textContent);
+
+    clicar('Criptomoedas');
+    expect(simbolos()).toEqual(['BTC']);
+
+    clicar('Commodities');
+    expect(simbolos()).toEqual(['OURO']);
+
+    clicar('Índices');
+    expect(simbolos().sort()).toEqual(['IBOV', 'NDX', 'SPX']);
+
+    clicar('Ações');
+    expect(simbolos()).toContain('PETR4');
+    expect(simbolos()).not.toContain('BTC');
+  });
+
+  it('dentro da categoria, quem mais se mexeu vem primeiro', () => {
+    render(<ListaPopulares mercado={MERCADO}/>);
+    fireEvent.click([...document.querySelectorAll('.lpop-aba')].find(b => b.textContent === 'Ações'));
+    // ALPA4 (+9,9%) na frente de PETR4 (-2,43%) e VALE3 (-0,65%)
+    expect([...document.querySelectorAll('.lpop-simbolo')].map(s => s.textContent))
+      .toEqual(['ALPA4', 'PETR4', 'VALE3']);
+  });
+});
+
+describe('ListaPopulares — as colunas', () => {
+  it('mostra as sete colunas, com Atualizado no lugar de Hora', () => {
+    render(<ListaPopulares mercado={MERCADO}/>);
+    expect([...document.querySelectorAll('th')].map(t => t.textContent)).toEqual(
+      ['Nome', 'Subjacente', 'Último', 'Variação', 'Var. %', 'Vol.', 'Atualizado']);
+  });
+
+  it('as colunas que somem no celular são as menos críticas', () => {
+    render(<ListaPopulares mercado={MERCADO}/>);
+    const cabecas = [...document.querySelectorAll('th')];
+    const somem = cabecas.filter(t => t.className.includes('lpop-esconde')).map(t => t.textContent);
+    const ficam = cabecas.filter(t => !t.className.includes('lpop-esconde')).map(t => t.textContent);
+    expect(ficam).toEqual(['Nome', 'Último', 'Var. %']);
+    expect(somem).toEqual(['Subjacente', 'Variação', 'Vol.', 'Atualizado']);
+  });
+
+  it('subjacente é o nome completo do ativo', () => {
+    render(<ListaPopulares mercado={MERCADO}/>);
+    expect(screen.getByText('Petrobras PN')).toBeInTheDocument();
+    expect(screen.getByText('Ouro (futuro)')).toBeInTheDocument();
+  });
+
+  it('alta e queda ganham classes de cor diferentes', () => {
+    render(<ListaPopulares mercado={MERCADO}/>);
+    const linha = (s) => [...document.querySelectorAll('.lpop-linha')]
+      .find(l => l.textContent.includes(s));
+    expect(linha('BTC').querySelector('.bup')).not.toBeNull();   // +1,2%
+    expect(linha('PETR4').querySelector('.bdn')).not.toBeNull(); // -2,43%
+  });
+});
+
+describe('ListaPopulares — comportamento', () => {
+  it('clicar na linha abre o ativo', () => {
+    const abertos = [];
+    render(<ListaPopulares mercado={MERCADO} abrirAtivo={(a) => abertos.push(a.ticker)}/>);
+    fireEvent.click([...document.querySelectorAll('.lpop-linha')]
+      .find(l => l.textContent.includes('PETR4')));
+    expect(abertos).toEqual(['PETR4.SA']);
+  });
+
+  it('sem dados, avisa que está carregando em vez de mostrar tabela vazia', () => {
+    render(<ListaPopulares mercado={[]}/>);
+    expect(screen.getByText(/Carregando cotações/)).toBeInTheDocument();
+  });
+
+  // Falha momentânea do Yahoo tira um ativo do resumo. Melhor uma linha a
+  // menos que uma linha com "—" em tudo.
+  it('ativo que o resumo não trouxe só não aparece', () => {
+    render(<ListaPopulares mercado={MERCADO.filter(a => a.ticker !== '^NDX')}/>);
+    const simbolos = [...document.querySelectorAll('.lpop-simbolo')].map(s => s.textContent);
+    expect(simbolos).not.toContain('NDX');
+    expect(simbolos).toContain('SPX');
+    expect(simbolos).toHaveLength(7);
+  });
+});
+
+describe('formatação', () => {
+  it('volume vira K/M/B', () => {
+    expect(formatarVolume(64631100)).toBe('64,6M');
+    expect(formatarVolume(1500000000)).toBe('1,5B');
+    expect(formatarVolume(500000)).toBe('500,0K');
+    expect(formatarVolume(42)).toBe('42');
+  });
+
+  it('volume ausente ou zero não inventa número', () => {
+    for (const v of [0, null, undefined, NaN, -5]) {
+      expect(formatarVolume(v)).toBe('—');
+    }
+  });
+
+  it('variação em dinheiro leva o sinal na frente', () => {
+    expect(formatarVariacao(29.8)).toMatch(/^\+/);
+    expect(formatarVariacao(-1.05)).toMatch(/^−/);
+    expect(formatarVariacao(null)).toBe('—');
+  });
+});

@@ -157,6 +157,33 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
    .search-dd acima), e o certo pra este componente. */
 .troca-ativo-fundo{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:100px 12px 12px}
 .troca-ativo-caixa{position:relative;width:min(440px,100%)}
+/* ── LISTA DE ATIVOS DA HOME (entrou no lugar do card do IBOV) ── */
+.lpop{padding:0;display:flex;flex-direction:column;overflow:hidden}
+.lpop-abas{display:flex;gap:2px;padding:12px 14px 0;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+.lpop-abas::-webkit-scrollbar{display:none}
+.lpop-aba{background:none;border:none;border-bottom:2px solid transparent;color:var(--text2);font:inherit;font-size:12.5px;font-weight:600;padding:8px 12px 10px;cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s}
+.lpop-aba:hover{color:var(--text)}
+.lpop-aba.ativa{color:var(--accent);border-bottom-color:var(--accent)}
+.lpop-rolagem{flex:1;overflow-y:auto;min-height:0}
+.lpop-tabela{width:100%;border-collapse:collapse;text-align:left}
+.lpop-tabela th{position:sticky;top:0;z-index:1;background:var(--card);font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text3);padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.lpop-tabela td{padding:9px 12px;border-bottom:1px solid var(--border);font-size:13px;color:var(--text)}
+.lpop-tabela tr:last-child td{border-bottom:none}
+.lpop-num{text-align:right;font-family:var(--font-m);font-variant-numeric:tabular-nums}
+.lpop-linha{cursor:pointer;transition:background .12s}
+.lpop-linha:hover{background:var(--s2)}
+.lpop-nome{display:flex;align-items:center;gap:9px;min-width:0}
+.lpop-simbolo{font-weight:700;font-family:var(--font-m);font-size:12.5px}
+.lpop-subjacente{color:var(--text2);font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpop-ultimo{font-weight:700}
+.lpop-vol{color:var(--text2);font-size:11.5px}
+.lpop-vazio{text-align:center;color:var(--text2);font-size:12.5px;padding:28px 12px}
+/* No celular sobram Nome, Ultimo e Var. % — as outras quatro colunas
+   sairiam espremidas e ilegiveis numa tela de 375px. */
+@media (max-width:767px){
+  .lpop-esconde{display:none}
+  .lpop-tabela td,.lpop-tabela th{padding:10px 10px}
+}
 /* De onde vem o preco, e se ele atrasa. Pequeno e cinza: e rodape de
    informacao, nao alerta — mas tem que estar visivel ao lado do numero,
    que e onde a duvida nasce ao comparar com outra plataforma. */
@@ -1040,7 +1067,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .abm-entrar{background:none;border:none;color:#fff;font-family:var(--font-b);font-size:15px;font-weight:500;padding:8px 4px;cursor:pointer}
 .abm-menu-btn{background:none;border:none;padding:0;margin-right:-10px;cursor:pointer;display:flex;align-items:center;justify-content:center;min-width:44px}
 .abm-menu-btn svg{width:24px;height:18px;stroke:#4d8bff;stroke-width:2;stroke-linecap:round;fill:none}
-.abm-conteudo{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:clamp(32px,10vh,110px) 24px 24px}
+.abm-conteudo{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:clamp(32px,10vh,110px) 24px 24px}
 /* letter-spacing soma espaço depois da última letra também; o padding
    à esquerda devolve o texto pro centro visual */
 .abm-tags{font-family:var(--font-m);font-size:12px;letter-spacing:3px;padding-left:3px;color:#a0a4ad;text-transform:uppercase;margin:0}
@@ -1066,9 +1093,42 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 @media (min-width:768px){
   /* Desktop: o véu vira diagonal — pesado em cima à esquerda, onde mora
      o texto, e leve embaixo à direita, onde está o celular da foto. */
-  .abm{
-    background-image:linear-gradient(135deg,rgba(11,14,20,.92) 0%,rgba(11,14,20,.72) 38%,rgba(11,14,20,.45) 62%,rgba(11,14,20,.25) 100%),var(--hero);
-    background-position:right center;
+  /* ── O FUNDO DO HERO NO DESKTOP ──
+     A foto é 720x1280: RETRATO, do tamanho de um celular. Num monitor de
+     1920 de largura, cover tem de ampliá-la 2,7 vezes pra cobrir a
+     largura — e é SÓ isso a pixelação relatada. Nao era a escolha do
+     cover: era imagem de celular esticada em tela larga.
+
+     contain resolveria a nitidez e criaria coisa pior: uma tira
+     vertical estreita no meio, com vazio dos dois lados.
+
+     O que se faz nesse caso é parar de tratar a foto como imagem e passar
+     a tratá-la como ATMOSFERA: ela continua cobrindo a tela toda (sem
+     emenda, sem borda visível) e ganha um desfoque leve. O desfoque não é
+     disfarce — é o que torna a ampliação invisível, porque olho nenhum
+     procura detalhe numa imagem de profundidade de campo. O celular da
+     foto segue reconhecível como forma.
+
+     Três camadas, nesta ordem de pintura:
+       ::before (z0) = a foto, desfocada
+       ::after  (z1) = o véu diagonal, pesado onde mora o texto
+       conteúdo (z2) = o texto e os botões
+     O véu em camada separada é o que permite desfocar a foto SEM desfocar
+     o gradiente — se os dois ficassem no mesmo background, o filter
+     pegaria os dois e o véu viraria uma mancha. */
+  .abm{ background-image:none; }
+  .abm::before{
+    content:"";position:absolute;inset:0;z-index:0;
+    background-image:var(--hero);
+    background-size:cover;background-position:right center;background-repeat:no-repeat;
+    filter:blur(6px) saturate(1.08);
+    /* O desfoque come as bordas e deixaria uma franja clara nos cantos.
+       Ampliar 8% empurra a franja pra fora da tela. */
+    transform:scale(1.08);
+  }
+  .abm::after{
+    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+    background-image:linear-gradient(135deg,rgba(11,14,20,.92) 0%,rgba(11,14,20,.72) 38%,rgba(11,14,20,.45) 62%,rgba(11,14,20,.25) 100%);
   }
   .abm-ctas{flex-direction:row;justify-content:center;gap:14px;width:auto}
   .abm-cta-2{font-size:16px;padding:16px 36px}

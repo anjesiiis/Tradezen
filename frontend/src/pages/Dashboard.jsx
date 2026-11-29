@@ -11,7 +11,7 @@ import { IconeAtivo } from "../components/IconeAtivo.jsx";
 import { MiniLine } from "../components/MiniLine.jsx";
 import { NavInferiorMobile } from "../components/NavBarMobile.jsx";
 import { Sidebar } from "../components/Sidebar.jsx";
-import { SkeletonGraficoLinha, SkeletonSecao, SkeletonValor } from "../components/Skeleton.jsx";
+import { SkeletonSecao, SkeletonValor } from "../components/Skeleton.jsx";
 import { useIsMobile } from "../hooks/useIsMobile.js";
 import { useSessaoTelas } from "../hooks/useSessaoTelas.js";
 import IndicadorSalvamento from "../components/IndicadorSalvamento.jsx";
@@ -29,12 +29,12 @@ const PaginaMercadosOverview = lazy(() => import("./MercadosOverview.jsx"));
 // por lazy como as outras seções, e só pra quem abre essa aba.
 const PaginaMercadosGlobais = lazy(() => import("./MercadosGlobais.jsx"));
 import GloboMercados from "../components/GloboMercados.jsx";
+import ListaPopulares from "../components/ListaPopulares.jsx";
 const PaginaCriptomoedas = lazy(() => import("./Criptomoedas.jsx"));
 const PaginaListaAtivos = lazy(() => import("./Favoritos.jsx"));
 const PaginaPrincipaisAtivosComparativo = lazy(() => import("./PrincipaisAtivos.jsx"));
 const ChartPane = lazy(() => import("./Grafico.jsx"));
 const Pagina404 = lazy(() => import("./NaoEncontrada.jsx"));
-const HomeLineChart = lazy(() => import("../components/HomeLineChart.jsx"));
 
 import { fmtP } from "../lib/mercado.js";
 
@@ -45,8 +45,6 @@ function AppInner(){
   const [drawerAberto,setDrawerAberto] = useState(false); // menu hambúrguer (mobile) — sidebar + conta
 
   const [mercado,setMercado] = useState([]);
-  const [marketTab,setMTab]  = useState("1D");
-  const [ibovChart,setIbovChart] = useState([]);
   const [erro,setErro]       = useState("");
   // Recolhida por padrão: sobra largura pro bloco IBOV + globo. Abrir
   // encolhe o conteúdo sozinho (a .sb é flex-item com transição).
@@ -429,43 +427,19 @@ function AppInner(){
     };
   },[]);
 
-  // Busca gráfico do IBOV de acordo com o timeframe (1D/1S/1M)
-  useEffect(()=>{
-    const periodos = {
-      "1D": { periodo: "1mo", intervalo: "1d"  },  // 1 mês de candles diários
-      "1S": { periodo: "1y",  intervalo: "1wk" },  // 1 ano de candles semanais
-      "1M": { periodo: "5y",  intervalo: "1mo" },  // 5 anos de candles mensais
-    };
-    const p = periodos[marketTab] || periodos["1D"];
-    fetch(`${API}/ativo/^BVSP?periodo=${p.periodo}&intervalo=${p.intervalo}`)
-      .then(r=>r.json())
-      .then(d=>{
-        const candles = d.candles || [];
-        // Converte pro formato esperado pelo HomeLineChart
-        const serie = candles.map(c => ({
-          timestamp: c.timestamp,
-          fechamento: c.fechamento,
-        }));
-        setIbovChart(serie);
-      })
-      .catch(()=>{});
-  },[marketTab]);
+  // AQUI HAVIA um fetch do histórico do ^BVSP, pro gráfico de linha do
+  // card do IBOV. O card saiu (virou a ListaPopulares) e o fetch foi com
+  // ele: deixar seria uma requisição ao backend a cada abertura da home
+  // pra alimentar um gráfico que ninguém desenha mais.
 
   const abrirAtivo=a=>{
     navigate(`/ativo/${encodeURIComponent(a.ticker)}`);
   };
 
-  const ibov        = mercado.find(m=>m.ticker==="^BVSP")||mercado[0];
   const criptos     = mercado.filter(m=>m.mercado==="CRIPTO");
   const acoes       = mercado.filter(m=>m.mercado==="B3"&&m.ticker!=="^BVSP");
   const forex       = mercado.filter(m=>m.mercado==="FOREX");
 
-  // Série pro gráfico da home — usa dados reais se já carregou, senão fallback do resumo
-  const ibovSerie = ibovChart.length > 0
-    ? ibovChart
-    : (ibov?.serie?.length
-        ? ibov.serie.map((v,i)=>({ timestamp: (Date.now() - (ibov.serie.length-i)*86400000), fechamento: v }))
-        : []);
 
   return(
     <>
@@ -525,57 +499,16 @@ function AppInner(){
             </div>
           )}
 
-          {/* ÁREA PRINCIPAL — gráfico do IBOV (55%) + globo (45%) */}
+          {/* ÁREA PRINCIPAL — lista de ativos (55%) + globo (45%) */}
           <div className="home-principal dash-so-desktop">
-            <div className="card" style={{padding:20,display:"flex",flexDirection:"column"}}>
-              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16,flexWrap:"wrap",gap:8}}>
-                <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",rowGap:6}}>
-                  <span style={{fontSize:13,fontWeight:700,color:"var(--text)",whiteSpace:"nowrap"}}>IBOV</span>
-                  <span style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:10,fontWeight:700,letterSpacing:.4,textTransform:"uppercase",color:"#009C3B",background:"rgba(0,156,60,.12)",padding:"4px 10px",borderRadius:999,whiteSpace:"nowrap",flexShrink:0}}>
-                    <span style={{width:6,height:6,borderRadius:"50%",background:"#009C3B",flexShrink:0}}/>
-                    Bolsa Brasileira
-                  </span>
-                </div>
-                <span className="sl" style={{whiteSpace:"nowrap"}} onClick={()=>ibov&&abrirAtivo(ibov)}>Análise completa →</span>
-              </div>
-              <div
-                style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:16,cursor:"pointer"}}
-                onClick={()=>ibov&&abrirAtivo(ibov)}
-                title="Clique para abrir análise completa"
-              >
-                <div>
-                  <div className="mc-label">Ibovespa · B3 · BRL</div>
-                  <div style={{display:"flex",alignItems:"baseline",gap:4}}>
-                    <span className="mc-price">{fmtP(ibov?.preco)}</span>
-                    <span className="mc-cur">BRL</span>
-                  </div>
-                  <div className={`mc-chg ${ibov?.alta?"bup":"bdn"}`} style={{marginTop:8}}>
-                    {ibov?.alta?"▲":"▼"} {Math.abs(ibov?.variacao_pct||0).toFixed(2)}%
-                  </div>
-                </div>
-                <div className="mc-tabs">
-                  {["1D"].map(t=>(
-                    <button key={t} className={`mc-tab ${marketTab===t?"active":""}`} onClick={e=>{ e.stopPropagation(); setMTab(t); }}>{t}</button>
-                  ))}
-                </div>
-              </div>
-              <div className="mc-chart" style={{flex:1,marginTop:12}}>
-                {/* Só fora do mobile: no celular esse card inteiro é
-                    escondido (.dash-so-desktop) e montar o gráfico ali
-                    baixava o lightweight-charts à toa. */}
-                {ibovSerie.length>0 && !isMobile
-                  ?<Suspense fallback={<SkeletonGraficoLinha/>}>
-                    <HomeLineChart data={ibovSerie} color={ibov?.alta?"#00D68F":"#FF4560"} tema={tema}/>
-                  </Suspense>
-                  :<SkeletonGraficoLinha/>
-                }
-              </div>
-            </div>
+            {/* Aqui ficava um card do IBOV: metade da tela pra mostrar UM
+                ativo, com gráfico de linha e um seletor de timeframe que
+                tinha uma opção só ("1D"). A lista mostra dezenas no mesmo
+                espaço, com abas por mercado, e cada linha abre o gráfico
+                completo — que é o que o "Análise completa →" do card fazia
+                pra um ativo só. Os números vêm do MESMO /mercado. */}
+            <ListaPopulares mercado={mercado} abrirAtivo={abrirAtivo}/>
 
-            {/* Globo dos mercados globais — ocupa a direita do Estudo de
-                Mercado. No celular ele é escondido por CSS, então nem monta:
-                montado, buscava cotação e carregava o mapa do mundo pra
-                ninguém ver. */}
             {!isMobile && <GloboMercados/>}
           </div>
 

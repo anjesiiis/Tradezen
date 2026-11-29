@@ -497,8 +497,26 @@ def _processar_resumo_ativo(ativo):
             "moeda": ativo["moeda"],
             "preco": round(fechamento, 4),
             "variacao_pct": round(variacao, 2),
+            # A variacao em DINHEIRO, nao so em porcentagem. Calculada aqui
+            # porque e a mesma subtracao que ja gera a variacao_pct logo
+            # acima — fazer no frontend obrigaria a tela a saber que o
+            # penultimo fechamento esta em `serie[-2]`, e `serie` e cortada
+            # em 30 pontos: no dia em que esse corte mudar, a conta da tela
+            # quebraria em silencio.
+            "variacao": round(fechamento - anterior["fechamento"], 4),
             "alta": variacao >= 0,
             "serie": fechamentos,
+            # Volume e data do ultimo candle. Ja estavam em `ultimo`, so nao
+            # eram repassados — e sem eles a tela nao tem como mostrar
+            # volume nem dizer de quando e a cotacao.
+            #
+            # ATENCAO ao que `atualizado_em` significa: o resumo usa
+            # intervalo diario, entao e o timestamp da ABERTURA do dia, nao
+            # a hora do ultimo negocio. Serve pra responder "de que dia e
+            # este preco?" — que no fim de semana e a pergunta certa — e NAO
+            # pra mostrar hora de pregao.
+            "volume": ultimo.get("volume"),
+            "atualizado_em": ultimo.get("timestamp"),
             "fonte": ultimo.get("fonte", "yahoo"),
         }
     except Exception as e:

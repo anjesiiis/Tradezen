@@ -70,14 +70,14 @@ def periodo_valido(intervalo: str, periodo: str) -> str:
 ATIVOS = [
     # ── ÍNDICES (12) ─────────────────────────────────────
     {"ticker": "^BVSP", "nome": "Ibovespa", "simbolo": "IBOV", "mercado": "INDICE", "moeda": "BRL", "resumo": True },
-    {"ticker": "^DJI", "nome": "Dow Jones", "simbolo": "DJI", "mercado": "INDICE", "moeda": "USD", "resumo": False},
+    {"ticker": "^DJI", "nome": "Dow Jones", "simbolo": "DJI", "mercado": "INDICE", "moeda": "USD", "resumo": True },
     {"ticker": "^FCHI", "nome": "CAC 40", "simbolo": "^FCHI", "mercado": "INDICE", "moeda": "EUR", "resumo": False},
     {"ticker": "^FTSE", "nome": "FTSE 100", "simbolo": "FTSE", "mercado": "INDICE", "moeda": "GBP", "resumo": False},
     {"ticker": "^GDAXI", "nome": "DAX", "simbolo": "DAX", "mercado": "INDICE", "moeda": "EUR", "resumo": False},
-    {"ticker": "^GSPC", "nome": "S&P 500", "simbolo": "SPX", "mercado": "INDICE", "moeda": "USD", "resumo": False},
+    {"ticker": "^GSPC", "nome": "S&P 500", "simbolo": "SPX", "mercado": "INDICE", "moeda": "USD", "resumo": True },
     {"ticker": "^HSI", "nome": "Hang Seng", "simbolo": "HSI", "mercado": "INDICE", "moeda": "HKD", "resumo": False},
-    {"ticker": "^IXIC", "nome": "Nasdaq Composite", "simbolo": "NASDAQ", "mercado": "INDICE", "moeda": "USD", "resumo": False},
-    {"ticker": "^NDX", "nome": "Nasdaq 100", "simbolo": "NDX", "mercado": "INDICE", "moeda": "USD", "resumo": False},
+    {"ticker": "^IXIC", "nome": "Nasdaq Composite", "simbolo": "NASDAQ", "mercado": "INDICE", "moeda": "USD", "resumo": True },
+    {"ticker": "^NDX", "nome": "Nasdaq 100", "simbolo": "NDX", "mercado": "INDICE", "moeda": "USD", "resumo": True },
     {"ticker": "^N225", "nome": "Nikkei 225", "simbolo": "NIKKEI", "mercado": "INDICE", "moeda": "JPY", "resumo": False},
     {"ticker": "^RUT", "nome": "Russell 2000", "simbolo": "RUT", "mercado": "INDICE", "moeda": "USD", "resumo": False},
     {"ticker": "^STOXX50E", "nome": "Euro Stoxx 50", "simbolo": "^STOXX50E", "mercado": "INDICE", "moeda": "EUR", "resumo": False},
