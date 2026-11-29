@@ -158,6 +158,24 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .troca-ativo-fundo{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:100px 12px 12px}
 .troca-ativo-caixa{position:relative;width:min(440px,100%)}
 /* ── LISTA DE ATIVOS DA HOME (entrou no lugar do card do IBOV) ── */
+/* A BARRA ESCURA VAZIA DEPOIS DA ULTIMA LINHA — o que era e por que sumiu.
+   Nao havia elemento fantasma, footer vazio nem skeleton esquecido: o
+   componente nao renderiza nada depois do tbody. Eram DUAS coisas somadas.
+
+   1) O .home-principal usa align-items:stretch, entao este card e esticado
+      ate a altura do card do globo, ao lado. Com oito linhas na aba
+      Popular, o que a tabela nao ocupa fica sobrando dentro do card.
+
+   2) E esse sobrando era PINTADO: .home-principal>.card desenha uma
+      textura de pontinhos (radial-gradient de 24px) criada pros cards que
+      "ficam mais vazios" — o do globo e o do grafico antigo. Numa tabela
+      densa ela nao ajuda, e no espaco vago virava justamente a faixa
+      escura com cara de footer.
+
+   Tirar a textura resolve o que se via: o vago passa a ter exatamente a
+   cor das linhas, e a tabela termina onde a ultima linha termina.
+   A altura do card continua casando com a do globo, que era o pedido. */
+.home-principal>.card.lpop{background-image:none}
 .lpop{padding:0;display:flex;flex-direction:column;overflow:hidden}
 .lpop-abas{display:flex;gap:2px;padding:12px 14px 0;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
 .lpop-abas::-webkit-scrollbar{display:none}

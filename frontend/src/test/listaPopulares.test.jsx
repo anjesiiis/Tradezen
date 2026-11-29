@@ -149,3 +149,39 @@ describe('formatação', () => {
     expect(formatarVariacao(null)).toBe('—');
   });
 });
+
+// ── A BARRA ESCURA VAZIA DEPOIS DA ÚLTIMA LINHA ──
+// Não era elemento fantasma: o componente não renderiza nada depois do
+// tbody. Era a textura de pontinhos que .home-principal>.card pinta nos
+// cards "mais vazios", aparecendo no espaço que a tabela não ocupa —
+// porque o grid estica este card até a altura do card do globo.
+describe('o fim da tabela', () => {
+  it('não renderiza nada depois da última linha de ativo', async () => {
+    const { render } = await import('@testing-library/react');
+    const { container } = render(<ListaPopulares mercado={MERCADO}/>);
+    const corpo = container.querySelector('tbody');
+    const linhas = [...corpo.children];
+    // toda linha do tbody é linha de ativo: nenhuma vazia, nenhum footer
+    expect(linhas).toHaveLength(8);
+    for (const tr of linhas) {
+      expect(tr.className).toContain('lpop-linha');
+      expect(tr.textContent.trim().length).toBeGreaterThan(0);
+    }
+    expect(container.querySelector('tfoot')).toBeNull();
+    // Nenhum div/tr/td/footer vazio reservando espaço. `*:empty` seria
+    // errado aqui: pega os <circle> e <rect> dos ícones SVG, que são
+    // vazios por natureza — foi o que minha primeira versão acusou.
+    const vazios = [...container.querySelectorAll('.lpop div, .lpop tr, .lpop td, .lpop footer')]
+      .filter((el) => el.children.length === 0 && !el.textContent.trim());
+    expect(vazios).toEqual([]);
+  });
+
+  it('o card da lista não herda a textura de pontinhos', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/appCss.js'), 'utf8');
+    // Especificidade: .home-principal>.card.lpop (3 classes) ganha de
+    // .home-principal>.card (2 classes), independente da ordem no arquivo.
+    expect(css).toContain('.home-principal>.card.lpop{background-image:none}');
+  });
+});
