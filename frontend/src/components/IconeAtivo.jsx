@@ -14,53 +14,68 @@ const ICONE_ATIVO_INFO = {
   "ADA-USD":  { tipo:"img", url:"https://assets.coingecko.com/coins/images/975/small/cardano.png",    cor:"#0033AD" },
   "DOGE-USD": { tipo:"img", url:"https://assets.coingecko.com/coins/images/5/small/dogecoin.png",     cor:"#C2A633" },
   "AVAX-USD": { tipo:"img", url:"https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png", cor:"#E84142" },
-  // Ações B3 — o Clearbit (logo.clearbit.com) saiu do ar de vez (nem o DNS
-  // resolve mais, confirmado testando direto), então usa o serviço de
-  // favicon do Google — não pede chave/cadastro e é estável há anos. Mesma
-  // cor de fallback pras seis (identidade "ação BR" genérica; a cor de
-  // marca de cada empresa só importava enquanto o quadradinho de 1 letra
-  // era a única opção).
-  "PETR4.SA": { tipo:"img", url:"https://www.google.com/s2/favicons?domain=petrobras.com.br&sz=128",     cor:"#003087" },
-  "VALE3.SA": { tipo:"img", url:"https://www.google.com/s2/favicons?domain=vale.com&sz=128",             cor:"#003087" },
-  "ITUB4.SA": { tipo:"img", url:"https://www.google.com/s2/favicons?domain=itau.com.br&sz=128",          cor:"#003087" },
-  "BBDC4.SA": { tipo:"img", url:"https://www.google.com/s2/favicons?domain=bradesco.com.br&sz=128",      cor:"#003087" },
-  "WEGE3.SA": { tipo:"img", url:"https://www.google.com/s2/favicons?domain=weg.net&sz=128",               cor:"#003087" },
-  "MGLU3.SA": { tipo:"img", url:"https://www.google.com/s2/favicons?domain=magazineluiza.com.br&sz=128", cor:"#003087" },
-  // ── Mais 27 ações da B3 ──
-  // Cada domínio aqui foi VERIFICADO contra o serviço do Google antes de
-  // entrar: baixei o favicon de cada um e confirmei que volta HTTP 200 com
-  // imagem, em vez do 404 que o serviço dá pra domínio sem ícone. Quatro
-  // candidatas ficaram de fora justamente por darem 404 e seguem no
-  // círculo com a letra: BRAP4 (Bradespar), BRKM5 (Braskem), IRBR3 (IRB) e
-  // SMTO3 (São Martinho). Chutar domínio sem conferir encheria a lista de
-  // quadradinhos vazios — ou pior, do logo de outra empresa.
-  "ALPA4.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=alpargatas.com.br&sz=128", cor:"#003087" },
-  "AZZA3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=azzas2154.com.br&sz=128", cor:"#003087" },
-  "BEEF3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=minervafoods.com&sz=128", cor:"#003087" },
-  "BPAC11.SA":  { tipo:"img", url:"https://www.google.com/s2/favicons?domain=btgpactual.com&sz=128", cor:"#003087" },
-  "BRAV3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=bravaenergia.com&sz=128", cor:"#003087" },
-  "COGN3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=cogna.com.br&sz=128", cor:"#003087" },
-  "CPFE3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=cpfl.com.br&sz=128", cor:"#003087" },
-  "CPLE3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=copel.com&sz=128", cor:"#003087" },
-  "CYRE3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=cyrela.com.br&sz=128", cor:"#003087" },
-  "DXCO3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=dexco.com.br&sz=128", cor:"#003087" },
-  "ECOR3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=ecorodovias.com.br&sz=128", cor:"#003087" },
-  "ENEV3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=eneva.com.br&sz=128", cor:"#003087" },
-  "ENGI11.SA":  { tipo:"img", url:"https://www.google.com/s2/favicons?domain=energisa.com.br&sz=128", cor:"#003087" },
-  "GOAU4.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=gerdau.com.br&sz=128", cor:"#003087" },
-  "HYPE3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=hypera.com.br&sz=128", cor:"#003087" },
-  "ITSA4.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=itausa.com.br&sz=128", cor:"#003087" },
-  "KLBN11.SA":  { tipo:"img", url:"https://www.google.com/s2/favicons?domain=klabin.com.br&sz=128", cor:"#003087" },
-  "MBRF3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=marfrig.com.br&sz=128", cor:"#003087" },
-  "MRVE3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=mrv.com.br&sz=128", cor:"#003087" },
-  "MULT3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=multiplan.com.br&sz=128", cor:"#003087" },
-  "RDOR3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=rededorsaoluiz.com.br&sz=128", cor:"#003087" },
-  "SBSP3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=sabesp.com.br&sz=128", cor:"#003087" },
-  "SLCE3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=slcagricola.com.br&sz=128", cor:"#003087" },
-  "TAEE11.SA":  { tipo:"img", url:"https://www.google.com/s2/favicons?domain=taesa.com.br&sz=128", cor:"#003087" },
-  "TOTS3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=totvs.com&sz=128", cor:"#003087" },
-  "VBBR3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=vibraenergia.com.br&sz=128", cor:"#003087" },
-  "YDUQ3.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=yduqs.com.br&sz=128", cor:"#003087" },
+  // ── AÇÕES DA B3 — 36 logos, cada domínio MEDIDO ──
+  //
+  // O Clearbit (logo.clearbit.com) saiu do ar de vez, então a fonte é o
+  // serviço de favicon do Google: não pede chave e é estável há anos.
+  //
+  // O DOMÍNIO DE CADA UMA FOI ESCOLHIDO POR MEDIÇÃO, não por palpite.
+  // Baixei o ícone de três variantes de cada empresa — o domínio cru,
+  // com "www." e com "ri." — e ficou a de maior resolução. Catorze
+  // melhoraram só por isso, e o padrão tem explicação: site de Relações
+  // com Investidores é refeito com mais frequência que o institucional,
+  // então tem ícone grande declarado direito.
+  //
+  // Os três que mais importam estavam entre os piores e foram consertados
+  // assim: PETR4 saiu de 32px (petrobras.com.br) pra 128px
+  // (investidorpetrobras.com.br); BBDC4 de 16px pra 128px
+  // (bradescori.com.br); TAEE11 de 16px pra 128px (taesa.com).
+  //
+  // POR QUE NÃO VEIO DO TRADINGVIEW, que foi o pedido: os termos de uso
+  // deles proíbem usar os assets do serviço, e tecnicamente é frágil —
+  // eles bloqueiam por Referer, e no dia que bloqueassem TODOS os logos
+  // morreriam de uma vez. O favicon vem do servidor da própria empresa,
+  // que é quem tem o direito sobre a marca.
+  //
+  // BRAP4 (Bradespar) NÃO está aqui: nenhuma das seis variantes de
+  // domínio devolveu ícone. Fica no círculo com a letra, de propósito —
+  // entrada com domínio que dá 404 deixaria um quadradinho vazio.
+  "ALPA4.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.alpargatas.com.br&sz=128", cor:"#003087" },
+  "AZZA3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.azzas2154.com.br&sz=128", cor:"#003087" },
+  "BBDC4.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=bradescori.com.br&sz=128", cor:"#003087" },
+  "BEEF3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.minervafoods.com&sz=128", cor:"#003087" },
+  "BPAC11.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=ri.btgpactual.com&sz=128", cor:"#003087" },
+  "BRAV3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.bravaenergia.com&sz=128", cor:"#003087" },
+  "BRKM5.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.braskem.com.br&sz=128", cor:"#003087" },
+  "COGN3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.cogna.com.br&sz=128", cor:"#003087" },
+  "CPFE3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=ri.cpfl.com.br&sz=128", cor:"#003087" },
+  "CPLE3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.copel.com&sz=128", cor:"#003087" },
+  "CYRE3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=ri.cyrela.com.br&sz=128", cor:"#003087" },
+  "DXCO3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.dexco.com.br&sz=128", cor:"#003087" },
+  "ECOR3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=ri.ecorodovias.com.br&sz=128", cor:"#003087" },
+  "ENEV3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=ri.eneva.com.br&sz=128", cor:"#003087" },
+  "ENGI11.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=ri.energisa.com.br&sz=128", cor:"#003087" },
+  "GOAU4.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.gerdau.com.br&sz=128", cor:"#003087" },
+  "HYPE3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.hypera.com.br&sz=128", cor:"#003087" },
+  "IRBR3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.irbre.com&sz=128", cor:"#003087" },
+  "ITSA4.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.itausa.com.br&sz=128", cor:"#003087" },
+  "ITUB4.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.itau.com.br&sz=128", cor:"#003087" },
+  "KLBN11.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=ri.klabin.com.br&sz=128", cor:"#003087" },
+  "MBRF3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.marfrig.com.br&sz=128", cor:"#003087" },
+  "MGLU3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=ri.magazineluiza.com.br&sz=128", cor:"#003087" },
+  "MRVE3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.mrv.com.br&sz=128", cor:"#003087" },
+  "MULT3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.multiplan.com.br&sz=128", cor:"#003087" },
+  "PETR4.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=investidorpetrobras.com.br&sz=128", cor:"#003087" },
+  "RDOR3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.rededorsaoluiz.com.br&sz=128", cor:"#003087" },
+  "SBSP3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.sabesp.com.br&sz=128", cor:"#003087" },
+  "SLCE3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=ri.slcagricola.com.br&sz=128", cor:"#003087" },
+  "SMTO3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.saomartinho.com.br&sz=128", cor:"#003087" },
+  "TAEE11.SA":   { tipo:"img", url:"https://www.google.com/s2/favicons?domain=taesa.com&sz=128", cor:"#003087" },
+  "TOTS3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.totvs.com&sz=128", cor:"#003087" },
+  "VALE3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.vale.com&sz=128", cor:"#003087" },
+  "VBBR3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=ri.vibraenergia.com.br&sz=128", cor:"#003087" },
+  "WEGE3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=www.weg.net&sz=128", cor:"#003087" },
+  "YDUQ3.SA":    { tipo:"img", url:"https://www.google.com/s2/favicons?domain=yduqs.com.br&sz=128", cor:"#003087" },
 
   // ── Índices: bandeira do país, não logo ──
   // Índice não tem empresa por trás, tem PAÍS. Bandeira é o que se

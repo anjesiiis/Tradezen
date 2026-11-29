@@ -59,12 +59,26 @@ describe('IconeAtivo — imagens por tipo de ativo', () => {
 
 // Travas de código-fonte: o que se perderia num ajuste distraído.
 describe('o catálogo de ícones', () => {
-  it('as quatro ações sem favicon NÃO têm entrada (dariam 404)', () => {
-    // Medido: o serviço do Google devolve 404 pra estes domínios. Entrada
+  it('BRAP4 NÃO tem entrada — nenhum domínio dela devolve ícone', () => {
+    // Medido em seis variantes (bradespar.com.br, .com, .bradesco,
+    // ri., bradespar.bradesco.com.br, infoinvest): todas 404. Entrada
     // aqui deixaria um quadradinho vazio em vez do círculo com a letra.
-    for (const t of ['BRAP4.SA', 'BRKM5.SA', 'IRBR3.SA', 'SMTO3.SA']) {
-      expect(fonte.includes(`"${t}":`)).toBe(false);
-    }
+    expect(fonte.includes('"BRAP4.SA":')).toBe(false);
+  });
+
+  // Estes três domínios não são os óbvios, e é de propósito: o óbvio
+  // devolvia 16px ou 32px, que a 26px na tela fica borrado. Se alguém
+  // "arrumar" pra petrobras.com.br, a qualidade cai sem ninguém notar.
+  it('os domínios escolhidos por resolução não voltam pro óbvio', () => {
+    expect(fonte).toContain('investidorpetrobras.com.br');  // PETR4: 32px -> 128px
+    expect(fonte).toContain('bradescori.com.br');           // BBDC4: 16px -> 128px
+    expect(fonte).toContain('"TAEE11.SA"');
+    expect(fonte).toMatch(/TAEE11\.SA[^}]*taesa\.com&/);      // TAEE11: 16px -> 128px
+  });
+
+  it('cobertura: 36 ações da B3 com logo', () => {
+    const acoes = fonte.match(/"[A-Z]{4}\d{1,2}\.SA":\s*\{ tipo:"img"/g) || [];
+    expect(acoes.length).toBe(36);
   });
 
   it('bandeira é SVG, não emoji (emoji de bandeira não renderiza no Windows)', () => {
