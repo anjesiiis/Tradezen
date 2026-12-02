@@ -17,6 +17,18 @@ backend/**/__pycache__/
 # Credencial e cache do deploy local da Vercel
 .vercel/
 
+# Midia pesada que veio da Area de Trabalho: gravacoes de tela, capturas
+# e SQL avulso. Fica DENTRO do projeto pra nao se perder, e FORA do git
+# por um motivo numerico: sao 1.294 MB de video, e o maior arquivo tem
+# 701 MB. O GitHub recusa arquivo acima de 100 MB, entao o push nem
+# passaria — e se passasse, o repositorio sairia de 5,9 MB pra 1,3 GB
+# PRA SEMPRE, porque historico de git nao se apaga: todo mundo que
+# clonasse baixaria tudo de novo, para sempre.
+#
+# Se um dia algum desses videos precisar ser compartilhado, o caminho e
+# um link (Drive, YouTube nao listado), nao o repositorio.
+arquivos-locais/
+
 frontend/node_modules/
 frontend/dist/
 
