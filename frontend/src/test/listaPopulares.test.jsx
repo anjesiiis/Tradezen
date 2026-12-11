@@ -185,3 +185,49 @@ describe('o fim da tabela', () => {
     expect(css).toContain('.home-principal>.card.lpop{background-image:none}');
   });
 });
+
+// ── O GLOBO SUMINDO NA ABA "AÇÕES" ──
+// Com 37 ativos em "Ações" contra 8 em "Popular", a linha do grid (que era
+// `auto`) esticava só nessa aba, o card do globo era esticado junto e o
+// globo saía da tela. Bug puramente de CSS: nenhum teste de DOM o pega,
+// porque o React renderiza tudo certo — é o layout que cede.
+describe('altura do bloco lista + globo', () => {
+  const css = () => {
+    const { readFileSync } = require('node:fs');
+    const { resolve } = require('node:path');
+    return readFileSync(resolve(process.cwd(), 'src/styles/appCss.js'), 'utf8');
+  };
+
+  it('a linha do grid tem altura DEFINIDA, não auto', () => {
+    const regra = css().match(/\.home-principal\{[^}]*\}/)[0];
+    expect(regra).toMatch(/grid-template-rows:\s*clamp\(/);
+    expect(regra).not.toMatch(/grid-template-rows:\s*auto/);
+  });
+
+  it('o piso da altura cabe o globo, que pede 384px na área dele', () => {
+    const regra = css().match(/\.home-principal\{[^}]*\}/)[0];
+    const piso = Number(regra.match(/clamp\((\d+)px/)[1]);
+    // Âncora no começo da linha: sem ela o regex casava
+    // ".globo-bloco.compacto .globo-area{...280px}", que é a variante do
+    // mobile e não tem nada a ver com este bloco.
+    const area = Number(css().match(/\n\.globo-area\{[^}]*min-height:(\d+)px/)[1]);
+    expect(area).toBe(384);
+    // sobra pro cabeçalho, o gap e o padding do card do globo
+    expect(piso).toBeGreaterThanOrEqual(area + 60);
+  });
+
+  it('a lista rola por dentro, não empurra a página', () => {
+    const c = css();
+    expect(c).toMatch(/\.lpop\{[^}]*overflow:hidden/);
+    expect(c).toMatch(/\.lpop-rolagem\{[^}]*overflow-y:auto/);
+    // min-height:0 é o que permite o flex encolher dentro da altura fixa;
+    // sem ele o item de flex nunca fica menor que o conteúdo.
+    expect(c).toMatch(/\.lpop-rolagem\{[^}]*min-height:0/);
+  });
+
+  it('a altura não depende da aba: nenhuma regra .lpop muda por categoria', () => {
+    const c = css();
+    const porAba = c.match(/\.lpop[^{]*(popular|acoes|indices|cripto|commodities)[^{]*\{[^}]*height/gi);
+    expect(porAba).toBeNull();
+  });
+});

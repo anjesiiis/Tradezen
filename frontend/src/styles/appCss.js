@@ -1286,9 +1286,28 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 /* ── INÍCIO: ESTUDO DE MERCADO + GLOBO ────────────────────── */
 /* Proporção, não largura fixa: quando a sidebar abre, os dois blocos
    encolhem juntos e continuam na mesma altura (align-items:stretch). */
-.home-principal{display:grid;grid-template-columns:55fr 45fr;gap:16px;align-items:stretch;width:100%;min-width:0}
+/* A ALTURA DA LINHA É DEFINIDA, E É ISSO QUE CONSERTA O GLOBO SUMINDO.
+   Sem grid-template-rows, a linha e AUTO — ou seja, do tamanho do
+   conteúdo mais alto. A aba "Ações" tem 37 ativos contra 8 da "Popular",
+   então SÓ nela a linha esticava pra ~1400px, o card do globo era
+   esticado junto (align-items:stretch) e o globo, que se centraliza
+   dentro dele, ia parar fora da tela.
+   O overflow:hidden do card da lista NÃO evita isso: ele zera a altura
+   MINIMA do item, mas a linha AUTO continua sendo medida pelo
+   conteúdo máximo. Só uma altura definida na linha corta esse vínculo.
+   Com ela, os dois cards têm a mesma altura nas cinco abas, a lista rola
+   por dentro (.lpop-rolagem) e a página nunca cresce.
+   O piso de 460px vem do globo: .globo-area pede 384px, mais cabeçalho,
+   gap e padding. Abaixo disso ele é que começaria a vazar. */
+.home-principal{display:grid;grid-template-columns:55fr 45fr;grid-template-rows:clamp(460px,64vh,680px);gap:16px;align-items:stretch;width:100%;min-width:0}
 .home-principal>*{min-width:0}
-@media (max-width:1100px){.home-principal{grid-template-columns:1fr}}
+@media (max-width:1100px){
+  /* Entre 768 e 1100 os dois cards empilham (abaixo de 768 o bloco inteiro
+     é escondido por .dash-so-desktop). A lista mantém a altura definida e
+     o scroll interno; o globo passa a ter altura própria, pelo conteúdo —
+     empilhado não há vizinho pra acompanhar. */
+  .home-principal{grid-template-columns:1fr;grid-auto-rows:auto}
+}
 
 .mais-ativos{display:flex;flex-direction:column;gap:10px;margin-top:16px;min-width:0}
 .mais-ativos-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
