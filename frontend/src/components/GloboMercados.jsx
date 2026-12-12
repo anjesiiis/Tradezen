@@ -26,6 +26,10 @@ export default function GloboMercados({ compacto = false }) {
     Object.fromEntries(CATEGORIAS.map((c) => [c.id, true]))
   );
   const [selecionado, setSelecionado] = useState(null);
+  // O card do Top 5 de ações, quando se chega nele a partir do card do
+  // índice. Antes havia um PONTO só pras ações; com um ícone por país ele
+  // deixou de existir, e sem isto o Top 5 ficaria inalcançável.
+  const [verAcoes, setVerAcoes] = useState(null);
   const [posicao, setPosicao] = useState(null);
   const [tamanho, setTamanho] = useState(320);
   // medidas da área do globo: é nelas que o card flutuante se encaixa
@@ -104,12 +108,13 @@ export default function GloboMercados({ compacto = false }) {
           )}
 
           {selecionado && posicao && (
-            selecionado.categoria === "acao" ? (
+            // Ação direta (ponto solto) OU o Top 5 aberto pelo card do país.
+            (selecionado.categoria === "acao" || verAcoes) ? (
               <PopupAcoes
-                mercado={selecionado}
+                mercado={verAcoes || selecionado}
                 posicao={posicao}
                 area={area}
-                aoFechar={() => setSelecionado(null)}
+                aoFechar={() => { setSelecionado(null); setVerAcoes(null); }}
                 aoAbrirAcao={(acao) => {
                   setSelecionado(null);
                   navigate(`/ativo/${encodeURIComponent(acao.ticker)}`);
@@ -121,8 +126,11 @@ export default function GloboMercados({ compacto = false }) {
                 dado={cotacoes?.[selecionado.indice]}
                 posicao={posicao}
                 area={area}
-                aoFechar={() => setSelecionado(null)}
+                aoFechar={() => { setSelecionado(null); setVerAcoes(null); }}
                 aoVerIndice={() => navigate(`/ativo/${encodeURIComponent(selecionado.indice)}`)}
+                // Só aparece quando o país agrupado tem mercado de ações.
+                acoesDoPais={(selecionado.agrupados || []).find((m) => m.categoria === "acao") || null}
+                aoVerAcoes={(acao) => setVerAcoes(acao)}
                 aoAbrirAtivo={(ativo) => {
                   setSelecionado(null);
                   navigate(`/ativo/${encodeURIComponent(ativo.ticker)}`);
@@ -227,7 +235,7 @@ function encaixar(posicao, area, largura, altura) {
 }
 
 // Card flutuante do ponto clicado, preso dentro da área do globo.
-function PopupMercado({ mercado, dado, posicao, area, aoFechar, aoVerIndice, aoAbrirAtivo }) {
+function PopupMercado({ mercado, dado, posicao, area, aoFechar, aoVerIndice, aoAbrirAtivo, acoesDoPais = null, aoVerAcoes }) {
   const grupo = grupoDoPonto(mercado);
   const LARGURA = grupo ? 248 : 226;
   // Com a lista dos voláteis o card cresce; sem ela fica como era.
@@ -246,6 +254,13 @@ function PopupMercado({ mercado, dado, posicao, area, aoFechar, aoVerIndice, aoA
           {dado ? `${alta ? "▲" : "▼"} ${Math.abs(dado.variacao).toFixed(2)}%` : "—"}
         </span>
         <button type="button" className="globo-popup-btn" onClick={aoVerIndice}>Ver Índice</button>
+        {/* Caminho pro Top 5 do país. Antes era um ponto separado no globo;
+            com um ícone por país, passa a ser um botão daqui. */}
+        {acoesDoPais && (
+          <button type="button" className="globo-popup-btn" onClick={() => aoVerAcoes(acoesDoPais)}>
+            Mais negociadas
+          </button>
+        )}
       </div>
 
       {/* Moeda e os dois índices com papéis no catálogo (B3 e EUA) ganham

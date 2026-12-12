@@ -2,7 +2,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import GloboMercados from '../components/GloboMercados.jsx';
-import { CATEGORIAS, MERCADOS_GLOBAIS, MOEDAS_GLOBAIS, PONTOS_DO_GLOBO } from '../lib/mercadosGlobais.js';
+import { CATEGORIAS, MERCADOS_GLOBAIS, MOEDAS_GLOBAIS, PONTOS_DO_GLOBO, agruparPorPais } from '../lib/mercadosGlobais.js';
+
+// O globo recebe UM ÍCONE POR PAÍS, não um por mercado: o Brasil tem três
+// mercados e uma bandeira só. Estes testes contavam pontos crus e passaram
+// a contar grupos — a intenção de cada um (o filtro certo chega ao globo)
+// não mudou, só a unidade.
+const quantos = (lista) => agruparPorPais(lista).length;
+const TODOS = quantos(PONTOS_DO_GLOBO);
 
 // Dublê do globo: o de verdade baixa d3 + mapa do mundo, que não acrescenta
 // nada em jsdom. O que importa aqui é quem chega até ele e o que volta.
@@ -37,39 +44,39 @@ describe('Bloco do globo na tela inicial', () => {
     for (const { rotulo } of CATEGORIAS) {
       expect(screen.getByRole('button', { name: rotulo })).toHaveAttribute('aria-pressed', 'true');
     }
-    await waitFor(() => expect(mercadosRecebidos).toHaveLength(PONTOS_DO_GLOBO.length));
+    await waitFor(() => expect(mercadosRecebidos).toHaveLength(TODOS));
   });
 
   it('desligar "Índice" deixa só as moedas', async () => {
     const user = userEvent.setup();
     montar();
-    await waitFor(() => expect(mercadosRecebidos).toHaveLength(PONTOS_DO_GLOBO.length));
+    await waitFor(() => expect(mercadosRecebidos).toHaveLength(TODOS));
 
     await user.click(screen.getByRole('button', { name: 'Índice' }));
     await user.click(screen.getByRole('button', { name: 'Ações' }));
     await user.click(screen.getByRole('button', { name: 'Cripto e Commodities' }));
 
-    expect(mercadosRecebidos).toHaveLength(MOEDAS_GLOBAIS.length);
+    expect(mercadosRecebidos).toHaveLength(quantos(MOEDAS_GLOBAIS));
     expect(mercadosRecebidos.every((m) => m.categoria === 'moeda')).toBe(true);
   });
 
   it('desligar "Moeda" deixa só as bolsas', async () => {
     const user = userEvent.setup();
     montar();
-    await waitFor(() => expect(mercadosRecebidos).toHaveLength(PONTOS_DO_GLOBO.length));
+    await waitFor(() => expect(mercadosRecebidos).toHaveLength(TODOS));
 
     await user.click(screen.getByRole('button', { name: 'Moeda' }));
     await user.click(screen.getByRole('button', { name: 'Ações' }));
     await user.click(screen.getByRole('button', { name: 'Cripto e Commodities' }));
 
-    expect(mercadosRecebidos).toHaveLength(MERCADOS_GLOBAIS.length);
+    expect(mercadosRecebidos).toHaveLength(quantos(MERCADOS_GLOBAIS));
     expect(mercadosRecebidos.every((m) => m.categoria === 'indice')).toBe(true);
   });
 
   it('desligar todos esvazia o globo', async () => {
     const user = userEvent.setup();
     montar();
-    await waitFor(() => expect(mercadosRecebidos).toHaveLength(PONTOS_DO_GLOBO.length));
+    await waitFor(() => expect(mercadosRecebidos).toHaveLength(TODOS));
 
     await user.click(screen.getByRole('button', { name: 'Índice' }));
     await user.click(screen.getByRole('button', { name: 'Moeda' }));
@@ -88,7 +95,7 @@ describe('Bloco do globo na tela inicial', () => {
 
     await user.click(screen.getByRole('button', { name: 'Índice' }));
 
-    expect(mercadosRecebidos).toHaveLength(PONTOS_DO_GLOBO.length);
+    expect(mercadosRecebidos).toHaveLength(TODOS);
   });
 
   it('clicar num ponto abre o card com a variação do dia e o botão do índice', async () => {

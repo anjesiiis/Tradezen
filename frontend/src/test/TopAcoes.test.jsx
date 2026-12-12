@@ -36,6 +36,16 @@ function montar() {
   return render(<MemoryRouter><GloboMercados /></MemoryRouter>);
 }
 
+
+// O globo passou a ter UM ÍCONE POR PAÍS: o ponto "b3_acoes" deixou de
+// existir sozinho e virou parte do ícone do Brasil. O caminho até o Top 5
+// agora é clicar no país e depois em "Mais negociadas" — que é exatamente
+// o que o usuário faz, então o teste passa a exercitar o caminho real.
+async function abrirTop5(user, pontoDoPais) {
+  await user.click(await screen.findByRole('button', { name: `ponto ${pontoDoPais}` }));
+  await user.click(await screen.findByRole('button', { name: 'Mais negociadas' }));
+}
+
 describe('Top 5 mais negociadas', () => {
   it('ordena por volume do último candle e descarta quem falhou', async () => {
     global.fetch = vi.fn(async () => ({ ok: true, json: async () => respostaDoBatch() }));
@@ -57,7 +67,7 @@ describe('Top 5 mais negociadas', () => {
     const user = userEvent.setup();
     montar();
 
-    await user.click(await screen.findByRole('button', { name: 'ponto b3_acoes' }));
+    await abrirTop5(user, 'b3');
 
     const popup = screen.getByRole('dialog');
     expect(within(popup).getByText('Top 5 mais negociadas')).toBeInTheDocument();
@@ -69,7 +79,7 @@ describe('Top 5 mais negociadas', () => {
   it('clicar numa ação abre o gráfico dela e fecha o card', async () => {
     const user = userEvent.setup();
     montar();
-    await user.click(await screen.findByRole('button', { name: 'ponto b3_acoes' }));
+    await abrirTop5(user, 'b3');
     const linha = await screen.findByText('VALE3');
 
     await user.click(linha);
@@ -82,7 +92,7 @@ describe('Top 5 mais negociadas', () => {
     global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ resultados: [] }) }));
     render(<MemoryRouter><GloboMercados /></MemoryRouter>);
 
-    await user.click(await screen.findByRole('button', { name: 'ponto nyse_acoes' }));
+    await abrirTop5(user, 'nyse');
 
     expect(await screen.findByText('Não foi possível carregar agora.')).toBeInTheDocument();
   });
