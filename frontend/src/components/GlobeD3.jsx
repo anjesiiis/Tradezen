@@ -360,7 +360,10 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
 
     const achado = pontoEm(x, y)?.mercado || null;
     if (!achado) { esconderTooltip(); return; }
-    dica.textContent = `${achado.categoria === "acao" ? achado.nome : achado.sigla} · ${achado.cidade}`;
+    // Grupo de país mostra os mercados que ele reúne; ponto solto mostra
+    // o nome e a cidade, como antes.
+    dica.textContent = achado.rotuloGrupo
+      || `${achado.categoria === "acao" ? achado.nome : achado.sigla} · ${achado.cidade}`;
     dica.style.transform = `translate3d(${x + 14}px, ${y - 10}px, 0)`;
     dica.style.opacity = "1";
   }

@@ -303,3 +303,50 @@ export function variacaoDoDia(candles) {
   if (!ontem) return null;
   return { fechamento: hoje, variacao: ((hoje - ontem) / ontem) * 100 };
 }
+
+/**
+ * UM ÍCONE POR PAÍS, no lugar de um por mercado.
+ * =============================================
+ *
+ * O globo mostrava três bandeiras do Brasil (B3 em São Paulo, BRL em
+ * Brasília, ações em São Paulo) e quatro dos Estados Unidos (Nova York,
+ * Washington, Nova York de novo e Chicago). Com a bolinha de 4px dava pra
+ * conviver; com a bandeira de 22px virou repetição sem informação.
+ *
+ * COMO OS FILTROS CONTINUAM FUNCIONANDO
+ * Esta função agrupa o que JÁ passou pelo filtro, nunca a lista inteira.
+ * Então desmarcar "Moeda" não some com a bandeira do Brasil (que ainda tem
+ * índice e ações), mas some com a do Euro e a do Yuan, cujos países só têm
+ * moeda. E o rótulo do grupo lista só o que sobrou — some do texto também.
+ * Agrupar antes de filtrar inverteria isso e deixaria o filtro inerte.
+ *
+ * QUAL PONTO REPRESENTA O GRUPO
+ * O da BOLSA (categoria "indice"), porque é um lugar de verdade: a B3 fica
+ * em São Paulo, a NYSE em Nova York. "BRL" está em Brasília, que é onde
+ * fica o Banco Central e não a bolsa. Sem bolsa no grupo, vale o primeiro.
+ *
+ * O representante é devolvido INTEIRO, com todos os seus campos, pra que o
+ * popup e o clique continuem recebendo um mercado de verdade e não
+ * precisem saber que existe agrupamento.
+ */
+export function agruparPorPais(pontos) {
+  const grupos = new Map();
+  for (const p of pontos) {
+    // Sem país é mercado global (cripto): cada um é seu próprio grupo.
+    const chave = p.pais && p.pais !== "Sem país" ? p.pais : `solo:${p.id}`;
+    if (!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave).push(p);
+  }
+
+  return [...grupos.values()].map((membros) => {
+    const principal = membros.find((m) => m.categoria === "indice") || membros[0];
+    if (membros.length === 1) return principal;
+    return {
+      ...principal,
+      agrupados: membros,
+      // "Brasil — IBOV · BRL · B3". O travessão separa o lugar do que se
+      // negocia nele; o ponto médio separa os mercados entre si.
+      rotuloGrupo: `${principal.pais} — ${membros.map((m) => m.codigo || m.sigla).join(" · ")}`,
+    };
+  });
+}

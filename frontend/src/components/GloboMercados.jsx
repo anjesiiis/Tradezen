@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { API } from "../lib/api.js";
-import { CATEGORIAS, PONTOS_DO_GLOBO, variacaoDoDia } from "../lib/mercadosGlobais.js";
+import { CATEGORIAS, PONTOS_DO_GLOBO, agruparPorPais, variacaoDoDia } from "../lib/mercadosGlobais.js";
 import { buscarTopAcoes } from "../lib/topAcoes.js";
 import { grupoDoPonto } from "../lib/topVolateis.js";
 import TopVolateis from "./TopVolateis.jsx";
@@ -76,7 +76,9 @@ export default function GloboMercados({ compacto = false }) {
 
   // Só os pontos das categorias ligadas chegam ao globo — o mapa em si não
   // é redesenhado por causa disso, só a lista de pontos muda.
-  const visiveis = PONTOS_DO_GLOBO.filter((m) => filtros[m.categoria]);
+  // FILTRA PRIMEIRO, AGRUPA DEPOIS — a ordem é o que mantém os filtros
+  // laterais vivos com um ícone por país. Ver agruparPorPais.
+  const visiveis = agruparPorPais(PONTOS_DO_GLOBO.filter((m) => filtros[m.categoria]));
 
   return (
     <div className={`card globo-bloco${compacto ? " compacto" : ""}`} onClick={() => setSelecionado(null)}>

@@ -5,7 +5,7 @@ import { BANDEIRAS, SIMBOLOS, desenhoDoMercado } from '../lib/bandeirasGlobo.jsx
 // e é a primeira que o globo desenha (ver GloboMercados.jsx:79). Minha
 // versão inicial testava a lista errada e dava por coberto o que não
 // estava — justamente cripto e commodities.
-import { PONTOS_DO_GLOBO } from '../lib/mercadosGlobais.js';
+import { PONTOS_DO_GLOBO, agruparPorPais } from '../lib/mercadosGlobais.js';
 
 const ler = (p) => readFileSync(resolve(process.cwd(), p), 'utf8');
 
@@ -88,5 +88,79 @@ describe('o globo desenha e separa os ícones', () => {
     expect(deps.three).toBeUndefined();
     expect(deps['@deck.gl/core']).toBeUndefined();
     expect(fonte).toContain('geoOrthographic');
+  });
+});
+
+// ── UM ÍCONE POR PAÍS ──
+describe('agrupamento por país', () => {
+  const porId = (g) => g.map((x) => x.id).sort();
+
+  it('junta os 3 pontos do Brasil e os 4 dos EUA num só de cada', () => {
+    const g = agruparPorPais(PONTOS_DO_GLOBO);
+    expect(PONTOS_DO_GLOBO).toHaveLength(15);
+    expect(g).toHaveLength(9);
+    const brasil = g.filter((x) => x.pais === 'Brasil');
+    const eua = g.filter((x) => x.pais === 'Estados Unidos');
+    expect(brasil).toHaveLength(1);
+    expect(eua).toHaveLength(1);
+  });
+
+  // A bolsa é um lugar de verdade; "BRL" está em Brasília, onde fica o
+  // Banco Central e não a bolsa. O ícone do Brasil tem de cair em São Paulo.
+  it('o grupo fica na BOLSA, não na capital', () => {
+    const [brasil] = agruparPorPais(PONTOS_DO_GLOBO).filter((x) => x.pais === 'Brasil');
+    expect(brasil.cidade).toBe('São Paulo');
+    expect(brasil.categoria).toBe('indice');
+    const [eua] = agruparPorPais(PONTOS_DO_GLOBO).filter((x) => x.pais === 'Estados Unidos');
+    expect(eua.cidade).toBe('Nova York');
+  });
+
+  it('o rótulo lista os mercados daquele país', () => {
+    const [brasil] = agruparPorPais(PONTOS_DO_GLOBO).filter((x) => x.pais === 'Brasil');
+    expect(brasil.rotuloGrupo).toBe('Brasil — IBOV · BRL · B3');
+  });
+
+  // Esta é a garantia que mantém os filtros laterais vivos.
+  it('filtrar ANTES de agrupar: o rótulo encolhe e o país sem nada some', () => {
+    const semMoeda = PONTOS_DO_GLOBO.filter((m) => m.categoria !== 'moeda');
+    const g = agruparPorPais(semMoeda);
+
+    const [brasil] = g.filter((x) => x.pais === 'Brasil');
+    expect(brasil.rotuloGrupo).toBe('Brasil — IBOV · B3');   // BRL saiu
+
+    // Zona do Euro e China só tinham moeda: somem por inteiro
+    expect(g.find((x) => x.pais === 'Zona do Euro')).toBeUndefined();
+    expect(g.find((x) => x.pais === 'China')).toBeUndefined();
+    expect(g).toHaveLength(7);
+  });
+
+  it('país com um ponto só volta inteiro, sem virar grupo', () => {
+    const g = agruparPorPais(PONTOS_DO_GLOBO);
+    const japao = g.find((x) => x.pais === 'Japão');
+    expect(japao.rotuloGrupo).toBeUndefined();
+    expect(japao.agrupados).toBeUndefined();
+  });
+
+  it('cripto não tem país e não se junta a ninguém', () => {
+    const g = agruparPorPais(PONTOS_DO_GLOBO);
+    const cripto = g.find((x) => x.id === 'cripto');
+    expect(cripto).toBeTruthy();
+    expect(cripto.agrupados).toBeUndefined();
+  });
+
+  // Zona do Euro e Alemanha caem os dois em Frankfurt, mas são países
+  // diferentes com bandeiras diferentes: continuam separados, e quem
+  // resolve a sobreposição é a separação de ícones do globo.
+  it('Zona do Euro e Alemanha não se fundem, apesar da mesma cidade', () => {
+    const g = agruparPorPais(PONTOS_DO_GLOBO);
+    expect(g.find((x) => x.pais === 'Zona do Euro')).toBeTruthy();
+    expect(g.find((x) => x.pais === 'Alemanha')).toBeTruthy();
+  });
+
+  it('o representante volta inteiro: o popup segue recebendo um mercado de verdade', () => {
+    const [brasil] = agruparPorPais(PONTOS_DO_GLOBO).filter((x) => x.pais === 'Brasil');
+    for (const campo of ['id', 'lat', 'lng', 'cor', 'categoria', 'indice', 'sigla']) {
+      expect(brasil[campo], `faltou ${campo}`).toBeDefined();
+    }
   });
 });
