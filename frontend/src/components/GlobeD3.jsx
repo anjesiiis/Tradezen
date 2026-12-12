@@ -38,7 +38,29 @@ const RAIO_HOVER = 22;            // px até o ponto pra o tooltip aparecer
 // (28px) no mouse e 22 só no dedo; agora os dois são 44, porque mirar num
 // alvo que gira é difícil com qualquer apontador.
 const RAIO_BANDEIRA = 11;         // px: a bandeira tem 22 de diâmetro
-const SEPARACAO_MINIMA = 26;      // px entre dois ícones antes de afastar
+// ÓRBITA, NÃO PILHA. A versão anterior empurrava o ícone PRA CIMA em
+// passos fixos de 26px quando dois caíam no mesmo lugar. Dois problemas:
+// o terceiro ícone de um país subia 52px e saía da esfera, e o passo era
+// em pixel absoluto — quando a página rola, o globo é remedido menor por
+// um instante e 26px vira enorme em relação a ele. Era isso que fazia
+// bandeira flutuar acima do globo durante o scroll.
+// Agora os ícones de um mesmo país se distribuem num pequeno círculo em
+// volta do ponto real, como as horas num relógio, e o raio é uma FRAÇÃO
+// do globo — some junto com ele quando a tela encolhe.
+// A BORDA DIZ O TIPO. A bandeira diz o país, e quatro mercados dos EUA
+// têm a mesma — é o aro que separa dólar de índice de commodity. As cores
+// são as que cada categoria já usa no resto da tela (ver CATEGORIAS em
+// lib/mercadosGlobais.js), então o globo e a legenda falam a mesma língua.
+const BORDA_POR_CATEGORIA = {
+  indice: "#22C55E",      // verde
+  moeda:  "#3D7EFF",      // azul
+  acao:   "#A78BFA",      // roxo
+  outro:  "#F5A623",      // dourado (cripto e commodities)
+};
+
+const FRACAO_ORBITA = 0.085;      // do raio do globo
+const ORBITA_MINIMA = 16;         // px, pra não colar em tela pequena
+const ORBITA_MAXIMA = 30;         // px, pra não espalhar em tela grande
 const ALTURA_DO_ROTULO = 12;      // px acima do ponto (sobe mais se houver outro ali)
 
 // Zoom: 1 é o tamanho de abertura, já 20% maior que o do primeiro desenho
@@ -83,6 +105,11 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
   const malhaRef = useRef(null);
   const tooltipRef = useRef(null);
   const pontosRef = useRef(new Map());   // id do mercado → <g> no SVG
+  // Onde cada ponto senta na órbita do seu país: { ordem, total }. Só os
+  // países com mais de um ponto visível entram — e isso depende do FILTRO,
+  // então recalcula quando `mercados` muda. Com só o dólar ligado nos EUA,
+  // ele volta pro centro em vez de ficar numa órbita de um elemento só.
+  const orbitaRef = useRef(new Map());
 
   const rotacaoRef = useRef([40, 10]);   // abre virado pro Brasil
   const zoomRef = useRef(1);
@@ -129,7 +156,6 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
       malhaRef.current?.setAttribute("d", caminho(malha) || "");
 
       const centro = [-rotacaoRef.current[0], -rotacaoRef.current[1]];
-      const postos = [];   // rótulos já colocados, pra não escreverem um sobre o outro
       for (const mercado of mercadosRef.current) {
         const no = pontosRef.current.get(mercado.id);
         if (!no) continue;
@@ -150,19 +176,18 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
           ? String(Math.max(0, (BORDA - distancia) / FAIXA).toFixed(2))
           : "1";
 
-        // AFASTAR ÍCONE COLADO EM ÍCONE.
-        // NYSE, SPX, CME e USD caem quase no mesmo pixel; com bolinha de 4px
-        // dava pra conviver, com bandeira de 22 vira uma pilha ilegível. O
-        // ícone sobe até achar espaço — a ordem de MERCADOS_GLOBAIS decide
-        // quem fica no lugar certo e quem sobe, e ela é estável, então o
-        // arranjo não dança de um quadro pro outro.
-        let desvio = 0;
-        while (postos.some((p) => Math.abs(p.x - xy[0]) < SEPARACAO_MINIMA
-                               && Math.abs(p.y - (xy[1] - desvio)) < SEPARACAO_MINIMA)) {
-          desvio += SEPARACAO_MINIMA;
+        // ÓRBITA: mercados do mesmo país se espalham num relógio em volta
+        // do ponto real. Com três, dá 12h, 4h e 8h. O raio acompanha o do
+        // globo, então nada escapa da esfera quando a tela muda de tamanho.
+        const orbita = orbitaRef.current.get(mercado.id);
+        let dx = 0, dy = 0;
+        if (orbita) {
+          const r = Math.min(ORBITA_MAXIMA, Math.max(ORBITA_MINIMA, raio * FRACAO_ORBITA));
+          const angulo = (orbita.ordem / orbita.total) * Math.PI * 2 - Math.PI / 2;
+          dx = Math.cos(angulo) * r;
+          dy = Math.sin(angulo) * r;
         }
-        postos.push({ x: xy[0], y: xy[1] - desvio });
-        no.setAttribute("transform", `translate(${xy[0]}, ${xy[1] - desvio})`);
+        no.setAttribute("transform", `translate(${xy[0] + dx}, ${xy[1] + dy})`);
 
         // Brasília e São Paulo (ou Londres e Frankfurt) caem quase no mesmo
         // ponto: sem isso os rótulos ficam escritos um por cima do outro.
@@ -185,6 +210,23 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
       clearTimeout(retomarRef.current);
     };
   }, [mundo, tamanho, mercados]);
+
+  // Quem divide país com quem, entre os mercados VISÍVEIS agora.
+  useEffect(() => {
+    const porPais = new Map();
+    for (const m of mercados) {
+      // Sem país (cripto) nunca orbita: é um ponto só, flutuando.
+      const chave = m.pais && m.pais !== "Sem país" ? m.pais : `solo:${m.id}`;
+      if (!porPais.has(chave)) porPais.set(chave, []);
+      porPais.get(chave).push(m.id);
+    }
+    const mapa = new Map();
+    for (const ids of porPais.values()) {
+      if (ids.length < 2) continue;   // sozinho fica no lugar exato
+      ids.forEach((id, ordem) => mapa.set(id, { ordem, total: ids.length }));
+    }
+    orbitaRef.current = mapa;
+  }, [mercados]);
 
   // ── Girar ──────────────────────────────────────────────────
   function pararDeGirar() {
@@ -360,10 +402,7 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
 
     const achado = pontoEm(x, y)?.mercado || null;
     if (!achado) { esconderTooltip(); return; }
-    // Grupo de país mostra os mercados que ele reúne; ponto solto mostra
-    // o nome e a cidade, como antes.
-    dica.textContent = achado.rotuloGrupo
-      || `${achado.categoria === "acao" ? achado.nome : achado.sigla} · ${achado.cidade}`;
+    dica.textContent = `${achado.categoria === "acao" ? achado.nome : achado.sigla} · ${achado.cidade}`;
     dica.style.transform = `translate3d(${x + 14}px, ${y - 10}px, 0)`;
     dica.style.opacity = "1";
   }
@@ -481,7 +520,8 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
                     </g>
                   </g>
                   <circle r={RAIO_BANDEIRA} fill="none"
-                          stroke={mercado.cor} strokeWidth={ativo ? 2.5 : 1.8} />
+                          stroke={BORDA_POR_CATEGORIA[mercado.categoria] || mercado.cor}
+                          strokeWidth={ativo ? 2.5 : 1.8} />
                 </g>
               ) : (
                 <circle r={ativo ? raio + 1.5 : raio} fill={mercado.cor} stroke={OCEANO} strokeWidth="1" />

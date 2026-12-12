@@ -5,7 +5,7 @@ import { BANDEIRAS, SIMBOLOS, desenhoDoMercado } from '../lib/bandeirasGlobo.jsx
 // e é a primeira que o globo desenha (ver GloboMercados.jsx:79). Minha
 // versão inicial testava a lista errada e dava por coberto o que não
 // estava — justamente cripto e commodities.
-import { PONTOS_DO_GLOBO, agruparPorPais } from '../lib/mercadosGlobais.js';
+import { PONTOS_DO_GLOBO } from '../lib/mercadosGlobais.js';
 
 const ler = (p) => readFileSync(resolve(process.cwd(), p), 'utf8');
 
@@ -55,10 +55,13 @@ describe('o globo desenha e separa os ícones', () => {
     expect(fonte).toMatch(/clipPath/);
   });
 
-  // O aro colorido é o que distingue quatro mercados dos EUA, que têm a
-  // MESMA bandeira. Sem ele, a cor da categoria se perde.
-  it('mantém o aro na cor da categoria em volta da bandeira', () => {
-    expect(fonte).toMatch(/stroke=\{mercado\.cor\}/);
+  // O aro é o que distingue quatro mercados dos EUA, que têm a MESMA
+  // bandeira: dólar de índice de commodity. Sem ele a categoria se perde.
+  it('o aro tem cor por categoria, e as quatro estão mapeadas', () => {
+    expect(fonte).toMatch(/BORDA_POR_CATEGORIA/);
+    for (const cat of ['indice', 'moeda', 'acao', 'outro']) {
+      expect(fonte, `falta a cor de ${cat}`).toMatch(new RegExp(`${cat}:\\s*"#`));
+    }
   });
 
   it('o alvo de clique é de 44px, o mínimo de acessibilidade', () => {
@@ -69,9 +72,30 @@ describe('o globo desenha e separa os ícones', () => {
     expect(fonte).toMatch(/<circle r=\{RAIO_TOQUE\} fill="transparent"/);
   });
 
-  it('ícone colado em ícone é afastado', () => {
-    expect(fonte).toMatch(/const SEPARACAO_MINIMA = \d+/);
-    expect(fonte).toMatch(/desvio \+= SEPARACAO_MINIMA/);
+  it('mercados do mesmo país se espalham numa órbita', () => {
+    expect(fonte).toMatch(/orbitaRef/);
+    expect(fonte).toMatch(/Math\.cos\(angulo\)/);
+    expect(fonte).toMatch(/Math\.sin\(angulo\)/);
+  });
+
+  // ESTE É O GUARDA DO BUG DO SCROLL.
+  // A versão anterior empurrava o ícone pra cima em passos FIXOS de 26px.
+  // Quando a página rola, o globo é remedido menor por um instante — e 26px
+  // vira enorme em relação a ele, jogando a bandeira pra fora da esfera.
+  // O raio da órbita tem de ser uma FRAÇÃO do raio do globo, pra encolher
+  // junto com ele.
+  it('o raio da órbita acompanha o globo, não é pixel fixo', () => {
+    expect(fonte).toMatch(/raio \* FRACAO_ORBITA/);
+    expect(fonte).not.toMatch(/desvio \+=/);     // a pilha vertical não voltou
+    const fracao = Number(fonte.match(/const FRACAO_ORBITA = ([\d.]+)/)[1]);
+    expect(fracao).toBeGreaterThan(0);
+    expect(fracao).toBeLessThan(0.2);            // dentro da esfera, com folga
+  });
+
+  it('país com um mercado visível só não entra em órbita', () => {
+    // `if (ids.length < 2) continue` — com o filtro deixando um ponto só
+    // naquele país, ele volta pro lugar exato em vez de orbitar sozinho.
+    expect(fonte).toMatch(/ids\.length < 2/);
   });
 
   it('some com esmaecimento na borda, não de uma vez', () => {
@@ -88,79 +112,5 @@ describe('o globo desenha e separa os ícones', () => {
     expect(deps.three).toBeUndefined();
     expect(deps['@deck.gl/core']).toBeUndefined();
     expect(fonte).toContain('geoOrthographic');
-  });
-});
-
-// ── UM ÍCONE POR PAÍS ──
-describe('agrupamento por país', () => {
-  const porId = (g) => g.map((x) => x.id).sort();
-
-  it('junta os 3 pontos do Brasil e os 4 dos EUA num só de cada', () => {
-    const g = agruparPorPais(PONTOS_DO_GLOBO);
-    expect(PONTOS_DO_GLOBO).toHaveLength(15);
-    expect(g).toHaveLength(9);
-    const brasil = g.filter((x) => x.pais === 'Brasil');
-    const eua = g.filter((x) => x.pais === 'Estados Unidos');
-    expect(brasil).toHaveLength(1);
-    expect(eua).toHaveLength(1);
-  });
-
-  // A bolsa é um lugar de verdade; "BRL" está em Brasília, onde fica o
-  // Banco Central e não a bolsa. O ícone do Brasil tem de cair em São Paulo.
-  it('o grupo fica na BOLSA, não na capital', () => {
-    const [brasil] = agruparPorPais(PONTOS_DO_GLOBO).filter((x) => x.pais === 'Brasil');
-    expect(brasil.cidade).toBe('São Paulo');
-    expect(brasil.categoria).toBe('indice');
-    const [eua] = agruparPorPais(PONTOS_DO_GLOBO).filter((x) => x.pais === 'Estados Unidos');
-    expect(eua.cidade).toBe('Nova York');
-  });
-
-  it('o rótulo lista os mercados daquele país', () => {
-    const [brasil] = agruparPorPais(PONTOS_DO_GLOBO).filter((x) => x.pais === 'Brasil');
-    expect(brasil.rotuloGrupo).toBe('Brasil — IBOV · BRL · B3');
-  });
-
-  // Esta é a garantia que mantém os filtros laterais vivos.
-  it('filtrar ANTES de agrupar: o rótulo encolhe e o país sem nada some', () => {
-    const semMoeda = PONTOS_DO_GLOBO.filter((m) => m.categoria !== 'moeda');
-    const g = agruparPorPais(semMoeda);
-
-    const [brasil] = g.filter((x) => x.pais === 'Brasil');
-    expect(brasil.rotuloGrupo).toBe('Brasil — IBOV · B3');   // BRL saiu
-
-    // Zona do Euro e China só tinham moeda: somem por inteiro
-    expect(g.find((x) => x.pais === 'Zona do Euro')).toBeUndefined();
-    expect(g.find((x) => x.pais === 'China')).toBeUndefined();
-    expect(g).toHaveLength(7);
-  });
-
-  it('país com um ponto só volta inteiro, sem virar grupo', () => {
-    const g = agruparPorPais(PONTOS_DO_GLOBO);
-    const japao = g.find((x) => x.pais === 'Japão');
-    expect(japao.rotuloGrupo).toBeUndefined();
-    expect(japao.agrupados).toBeUndefined();
-  });
-
-  it('cripto não tem país e não se junta a ninguém', () => {
-    const g = agruparPorPais(PONTOS_DO_GLOBO);
-    const cripto = g.find((x) => x.id === 'cripto');
-    expect(cripto).toBeTruthy();
-    expect(cripto.agrupados).toBeUndefined();
-  });
-
-  // Zona do Euro e Alemanha caem os dois em Frankfurt, mas são países
-  // diferentes com bandeiras diferentes: continuam separados, e quem
-  // resolve a sobreposição é a separação de ícones do globo.
-  it('Zona do Euro e Alemanha não se fundem, apesar da mesma cidade', () => {
-    const g = agruparPorPais(PONTOS_DO_GLOBO);
-    expect(g.find((x) => x.pais === 'Zona do Euro')).toBeTruthy();
-    expect(g.find((x) => x.pais === 'Alemanha')).toBeTruthy();
-  });
-
-  it('o representante volta inteiro: o popup segue recebendo um mercado de verdade', () => {
-    const [brasil] = agruparPorPais(PONTOS_DO_GLOBO).filter((x) => x.pais === 'Brasil');
-    for (const campo of ['id', 'lat', 'lng', 'cor', 'categoria', 'indice', 'sigla']) {
-      expect(brasil[campo], `faltou ${campo}`).toBeDefined();
-    }
   });
 });
