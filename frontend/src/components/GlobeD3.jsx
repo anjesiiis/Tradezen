@@ -266,6 +266,33 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
     retomarDepois();
   }
 
+  // REDE DE SEGURANÇA DO ARRASTO.
+  //
+  // O arrasto usa setPointerCapture, que é o jeito certo: o elemento
+  // continua recebendo os eventos mesmo com o cursor fora dele. Mas a
+  // captura PODE SER CANCELADA pelo navegador sem avisar — é o que
+  // acontece quando ele decide que o gesto é um arrastar de imagem ou uma
+  // seleção de texto. Quando isso acontece o `pointerup` nunca chega,
+  // `arrastoRef` fica preenchido e o globo PARA DE GIRAR pra sempre: era
+  // esse o travamento relatado.
+  //
+  // Estes três ouvintes ficam no window, não no SVG, justamente porque o
+  // evento pode nem passar pelo SVG. `soltar` sai na hora quando não há
+  // arrasto em curso, então disparar à toa não custa nada.
+  useEffect(() => {
+    const largar = () => soltar();
+    window.addEventListener("pointerup", largar);
+    window.addEventListener("pointercancel", largar);
+    // Trocar de aba com o botão apertado: o `pointerup` acontece noutra
+    // janela e nunca chega aqui.
+    window.addEventListener("blur", largar);
+    return () => {
+      window.removeEventListener("pointerup", largar);
+      window.removeEventListener("pointercancel", largar);
+      window.removeEventListener("blur", largar);
+    };
+  }, []);
+
   // ── Zoom ───────────────────────────────────────────────────
   function aplicarZoom(fator) {
     zoomRef.current = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoomRef.current * fator));
@@ -441,7 +468,20 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
         onPointerCancel={soltar}
         onPointerLeave={() => { soltar(); esconderTooltip(); }}
         onWheel={naRoda}
-        style={{ touchAction: "none", cursor: arrastando ? "grabbing" : "grab" }}
+        // userSelect e WebkitUserDrag: sem eles o navegador interpreta o
+        // gesto como selecionar texto ou arrastar imagem, CANCELA a captura
+        // do ponteiro, e o globo trava (ver a rede de segurança acima).
+        // O menu de contexto some pelo mesmo motivo: abrir no meio do
+        // arrasto engole o pointerup.
+        onContextMenu={(e) => e.preventDefault()}
+        onDragStart={(e) => e.preventDefault()}
+        style={{
+          touchAction: "none",
+          cursor: arrastando ? "grabbing" : "grab",
+          userSelect: "none",
+          WebkitUserSelect: "none",
+          WebkitUserDrag: "none",
+        }}
       >
         <defs>
           {/* luz vinda de cima à esquerda, pra a esfera não parecer um disco */}

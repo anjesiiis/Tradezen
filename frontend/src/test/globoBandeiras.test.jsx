@@ -114,3 +114,49 @@ describe('o globo desenha e separa os ícones', () => {
     expect(fonte).toContain('geoOrthographic');
   });
 });
+
+// ── O GLOBO NÃO PODE TRAVAR ──
+// O arrasto usa setPointerCapture, que é o certo. Mas o navegador CANCELA
+// a captura quando decide que o gesto é arrastar imagem ou selecionar
+// texto — e aí o pointerup nunca chega, o estado de arrasto fica preso e a
+// rotação automática morre. Estes testes travam as quatro defesas.
+describe('o arrasto do globo sempre solta', () => {
+  const fonte = ler('src/components/GlobeD3.jsx');
+
+  it('ouve pointerup no window, não só no SVG', () => {
+    // No SVG não basta: o evento pode nem passar por ele.
+    expect(fonte).toMatch(/window\.addEventListener\("pointerup"/);
+    expect(fonte).toMatch(/window\.addEventListener\("pointercancel"/);
+  });
+
+  it('solta também ao trocar de aba com o botão apertado', () => {
+    expect(fonte).toMatch(/window\.addEventListener\("blur"/);
+  });
+
+  it('remove os três ouvintes ao desmontar', () => {
+    for (const ev of ['pointerup', 'pointercancel', 'blur']) {
+      expect(fonte, `${ev} fica vazando`).toMatch(
+        new RegExp(`window\\.removeEventListener\\("${ev}"`));
+    }
+  });
+
+  it('impede o navegador de transformar o gesto em arrastar ou selecionar', () => {
+    expect(fonte).toMatch(/userSelect:\s*"none"/);
+    expect(fonte).toMatch(/WebkitUserDrag:\s*"none"/);
+    expect(fonte).toMatch(/onDragStart=\{\(e\) => e\.preventDefault\(\)\}/);
+    expect(fonte).toMatch(/onContextMenu=\{\(e\) => e\.preventDefault\(\)\}/);
+  });
+
+  // `soltar` chama retomarDepois(): sem isso o globo soltaria o arrasto
+  // mas ficaria parado, que é metade do bug.
+  it('soltar retoma a rotação automática', () => {
+    const corpo = fonte.match(/function soltar\(\)\s*\{[^}]*\}/)[0];
+    expect(corpo).toMatch(/retomarDepois\(\)/);
+    expect(corpo).toMatch(/arrastoRef\.current = null/);
+  });
+
+  it('soltar é inofensivo quando não há arrasto em curso', () => {
+    const corpo = fonte.match(/function soltar\(\)\s*\{[^}]*\}/)[0];
+    expect(corpo).toMatch(/if \(!arrastoRef\.current\) return/);
+  });
+});
