@@ -58,9 +58,23 @@ const BORDA_POR_CATEGORIA = {
   outro:  "#F5A623",      // dourado (cripto e commodities)
 };
 
-const FRACAO_ORBITA = 0.085;      // do raio do globo
-const ORBITA_MINIMA = 16;         // px, pra não colar em tela pequena
-const ORBITA_MAXIMA = 30;         // px, pra não espalhar em tela grande
+// A DISTÂNCIA ENTRE VIZINHOS É O QUE SE ESCOLHE; o raio da órbita sai dela.
+//
+// Antes o raio era fixo (8,5% do globo) e a distância era consequência —
+// com o resultado invertido: quanto MAIS mercados no país, mais PERTO eles
+// ficavam. Dois davam 35px entre si, três davam 30, e os quatro dos EUA
+// davam 25. O lugar mais cheio era o mais apertado.
+//
+// Agora é ao contrário. Para n ícones num círculo de raio r, a distância
+// entre dois vizinhos é a corda 2·r·sen(π/n). Fixando a corda em 50px e
+// isolando o raio: r = 50 / (2·sen(π/n)). Isso dá 25px com dois, 28,9 com
+// três e 35,4 com quatro — o círculo cresce junto com a multidão, e a
+// distância é sempre a mesma.
+const SEPARACAO_ALVO = 50;        // px entre ícones vizinhos
+// Teto proporcional ao globo, e é ele que impede o bug de novembro: com a
+// página rolando o globo é remedido menor por um instante, e sem isto um
+// raio em pixel fixo jogaria a bandeira pra fora da esfera.
+const FRACAO_MAXIMA = 0.22;       // do raio do globo
 const ALTURA_DO_ROTULO = 12;      // px acima do ponto (sobe mais se houver outro ali)
 
 // Zoom: 1 é o tamanho de abertura, já 20% maior que o do primeiro desenho
@@ -182,7 +196,13 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
         const orbita = orbitaRef.current.get(mercado.id);
         let dx = 0, dy = 0;
         if (orbita) {
-          const r = Math.min(ORBITA_MAXIMA, Math.max(ORBITA_MINIMA, raio * FRACAO_ORBITA));
+          // Raio que entrega SEPARACAO_ALVO entre vizinhos, limitado a uma
+          // fração do globo pra nunca escapar da esfera.
+          const preciso = SEPARACAO_ALVO / (2 * Math.sin(Math.PI / orbita.total));
+          const r = Math.min(preciso, raio * FRACAO_MAXIMA);
+          // ordem 0 em 12h: o primeiro da lista sobe (no Brasil, o IBOV),
+          // e o segundo desce (o BRL). A ordem vem de PONTOS_DO_GLOBO e é
+          // estável, então o arranjo não muda de um quadro pro outro.
           const angulo = (orbita.ordem / orbita.total) * Math.PI * 2 - Math.PI / 2;
           dx = Math.cos(angulo) * r;
           dy = Math.sin(angulo) * r;

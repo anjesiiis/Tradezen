@@ -79,17 +79,43 @@ describe('o globo desenha e separa os ícones', () => {
   });
 
   // ESTE É O GUARDA DO BUG DO SCROLL.
-  // A versão anterior empurrava o ícone pra cima em passos FIXOS de 26px.
-  // Quando a página rola, o globo é remedido menor por um instante — e 26px
-  // vira enorme em relação a ele, jogando a bandeira pra fora da esfera.
-  // O raio da órbita tem de ser uma FRAÇÃO do raio do globo, pra encolher
-  // junto com ele.
-  it('o raio da órbita acompanha o globo, não é pixel fixo', () => {
-    expect(fonte).toMatch(/raio \* FRACAO_ORBITA/);
+  // Uma versão antiga empurrava o ícone pra cima em passos FIXOS de 26px.
+  // Quando a página rola, o globo é remedido menor por um instante — e um
+  // raio em pixel fixo joga a bandeira pra fora da esfera. O raio tem de
+  // ter teto proporcional ao globo.
+  it('o raio da órbita tem teto proporcional ao globo', () => {
+    expect(fonte).toMatch(/raio \* FRACAO_MAXIMA/);
     expect(fonte).not.toMatch(/desvio \+=/);     // a pilha vertical não voltou
-    const fracao = Number(fonte.match(/const FRACAO_ORBITA = ([\d.]+)/)[1]);
+    const fracao = Number(fonte.match(/const FRACAO_MAXIMA = ([\d.]+)/)[1]);
     expect(fracao).toBeGreaterThan(0);
-    expect(fracao).toBeLessThan(0.2);            // dentro da esfera, com folga
+    expect(fracao).toBeLessThan(0.35);           // dentro da esfera, com folga
+  });
+
+  // A DISTÂNCIA É A ESCOLHA; o raio sai dela. Antes o raio era fixo e a
+  // distância era consequência — e invertida: quanto mais mercados no
+  // país, mais perto ficavam (25px com quatro, nos EUA).
+  it('a separação entre vizinhos é a mesma com 2, 3 ou 4 ícones', () => {
+    const alvo = Number(fonte.match(/const SEPARACAO_ALVO = (\d+)/)[1]);
+    expect(alvo).toBe(50);
+    expect(fonte).toMatch(/2 \* Math\.sin\(Math\.PI \/ orbita\.total\)/);
+
+    // A fórmula do arquivo, aplicada aqui: corda = 2·r·sen(π/n) com
+    // r = alvo / (2·sen(π/n)) tem de devolver o alvo pra qualquer n.
+    for (const n of [2, 3, 4, 5]) {
+      const r = alvo / (2 * Math.sin(Math.PI / n));
+      const corda = 2 * r * Math.sin(Math.PI / n);
+      expect(Math.round(corda)).toBe(alvo);
+    }
+  });
+
+  it('o raio necessário cabe dentro do teto, até com 4 ícones', () => {
+    const alvo = Number(fonte.match(/const SEPARACAO_ALVO = (\d+)/)[1]);
+    const fracao = Number(fonte.match(/const FRACAO_MAXIMA = ([\d.]+)/)[1]);
+    const raioDoGlobo = 207;   // globo de 460px com a folga da esfera
+    const precisoCom4 = alvo / (2 * Math.sin(Math.PI / 4));
+    // Se não coubesse, o teto cortaria e a separação viria menor que a
+    // pedida — o teste existe pra avisar se alguém subir o alvo demais.
+    expect(precisoCom4).toBeLessThanOrEqual(raioDoGlobo * fracao);
   });
 
   it('país com um mercado visível só não entra em órbita', () => {
