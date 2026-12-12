@@ -31,7 +31,12 @@ function respostaDoBatch() {
 function montar() {
   global.fetch = vi.fn(async (url) => ({
     ok: true,
-    json: async () => (String(url).includes('PETR4') ? respostaDoBatch() : { resultados: [] }),
+    // Responde o mesmo lote pra qualquer pedido de ações. Antes só
+    // respondia quando a URL tinha PETR4 — o que amarrava o teste ao ponto
+    // brasileiro. O que se verifica aqui é o CARD (ordena por volume,
+    // colore a variação, abre o gráfico ao clicar), não de que país vêm as
+    // ações; e o ponto do Brasil saiu do globo.
+    json: async () => (String(url).includes('/ativos/batch') ? respostaDoBatch() : { resultados: [] }),
   }));
   return render(<MemoryRouter><GloboMercados /></MemoryRouter>);
 }
@@ -59,7 +64,11 @@ describe('Top 5 mais negociadas', () => {
     const user = userEvent.setup();
     montar();
 
-    await user.click(await screen.findByRole('button', { name: 'ponto b3_acoes' }));
+    // Era o ponto b3_acoes. Ele saiu do globo a pedido (aparecia como uma
+    // segunda bandeira do Brasil ao lado do IBOV), então o card passa a
+    // ser exercitado pelo ponto que sobrou — o dos EUA. O comportamento
+    // testado é o do card, não o do país.
+    await user.click(await screen.findByRole('button', { name: 'ponto nyse_acoes' }));
 
     const popup = screen.getByRole('dialog');
     expect(within(popup).getByText('Top 5 mais negociadas')).toBeInTheDocument();
@@ -71,7 +80,11 @@ describe('Top 5 mais negociadas', () => {
   it('clicar numa ação abre o gráfico dela e fecha o card', async () => {
     const user = userEvent.setup();
     montar();
-    await user.click(await screen.findByRole('button', { name: 'ponto b3_acoes' }));
+    // Era o ponto b3_acoes. Ele saiu do globo a pedido (aparecia como uma
+    // segunda bandeira do Brasil ao lado do IBOV), então o card passa a
+    // ser exercitado pelo ponto que sobrou — o dos EUA. O comportamento
+    // testado é o do card, não o do país.
+    await user.click(await screen.findByRole('button', { name: 'ponto nyse_acoes' }));
     const linha = await screen.findByText('VALE3');
 
     await user.click(linha);

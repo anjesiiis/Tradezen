@@ -4,10 +4,14 @@ import { MemoryRouter } from 'react-router-dom';
 import GloboMercados from '../components/GloboMercados.jsx';
 import { CATEGORIAS, MERCADOS_GLOBAIS, MOEDAS_GLOBAIS, PONTOS_DO_GLOBO } from '../lib/mercadosGlobais.js';
 
-// Um ponto por mercado, de novo: o agrupamento por país durou dois dias e
-// saiu porque apagava a diferença entre dólar e índice. A repetição de
-// bandeiras passou a ser resolvida no desenho (órbita), não no dado.
-const TODOS = PONTOS_DO_GLOBO.length;
+// Um ponto por mercado, com UMA exceção: "B3" (b3_acoes) foi escondido do
+// globo a pedido — ele e o IBOV apareciam como duas bandeiras do Brasil
+// lado a lado. O ponto continua no catálogo (a página /mercados-globais
+// usa a mesma lista), só não é desenhado aqui. Por isso os testes contam
+// a lista MENOS o que o globo esconde, e não PONTOS_DO_GLOBO cru.
+const FORA_DO_GLOBO = new Set(['b3_acoes']);
+const noGlobo = (lista) => lista.filter((m) => !FORA_DO_GLOBO.has(m.id));
+const TODOS = noGlobo(PONTOS_DO_GLOBO).length;
 
 // Dublê do globo: o de verdade baixa d3 + mapa do mundo, que não acrescenta
 // nada em jsdom. O que importa aqui é quem chega até ele e o que volta.
@@ -54,7 +58,7 @@ describe('Bloco do globo na tela inicial', () => {
     await user.click(screen.getByRole('button', { name: 'Ações' }));
     await user.click(screen.getByRole('button', { name: 'Cripto e Commodities' }));
 
-    expect(mercadosRecebidos).toHaveLength(MOEDAS_GLOBAIS.length);
+    expect(mercadosRecebidos).toHaveLength(noGlobo(MOEDAS_GLOBAIS).length);
     expect(mercadosRecebidos.every((m) => m.categoria === 'moeda')).toBe(true);
   });
 
@@ -67,7 +71,7 @@ describe('Bloco do globo na tela inicial', () => {
     await user.click(screen.getByRole('button', { name: 'Ações' }));
     await user.click(screen.getByRole('button', { name: 'Cripto e Commodities' }));
 
-    expect(mercadosRecebidos).toHaveLength(MERCADOS_GLOBAIS.length);
+    expect(mercadosRecebidos).toHaveLength(noGlobo(MERCADOS_GLOBAIS).length);
     expect(mercadosRecebidos.every((m) => m.categoria === 'indice')).toBe(true);
   });
 

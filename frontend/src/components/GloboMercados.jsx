@@ -87,7 +87,22 @@ export default function GloboMercados({ compacto = false }) {
   // mesmo país se espalham numa pequena órbita em volta do ponto real (ver
   // GlobeD3). Cada um continua sendo um ponto próprio, com a sua borda e o
   // seu card — e o filtro volta a mandar em cada um.
-  const visiveis = PONTOS_DO_GLOBO.filter((m) => filtros[m.categoria]);
+  // "B3" fora do globo, a pedido: ele e o IBOV apareciam como duas
+  // bandeiras do Brasil lado a lado e pareciam a mesma coisa — embora não
+  // sejam (IBOV é o índice, B3 era a lista das mais negociadas).
+  //
+  // Escondido AQUI, na tela, e não removido de ACOES_GLOBAIS: o dado fica
+  // de pé pra quando houver outro caminho até ele.
+  //
+  // O QUE SE PERDE, e está registrado de propósito: este era o ÚNICO
+  // caminho até o card "Top 5 mais negociadas" do Brasil. A página
+  // /mercados-globais não serve de alternativa — ela desenha
+  // MERCADOS_GLOBAIS, que são só os seis índices, e nunca teve os pontos
+  // de ações. O Top 5 dos EUA continua alcançável pelo ponto NYSE.
+  const FORA_DO_GLOBO = new Set(["b3_acoes"]);
+  const visiveis = PONTOS_DO_GLOBO.filter(
+    (m) => filtros[m.categoria] && !FORA_DO_GLOBO.has(m.id),
+  );
 
   return (
     <div className={`card globo-bloco${compacto ? " compacto" : ""}`} onClick={() => setSelecionado(null)}>
