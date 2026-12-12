@@ -19,18 +19,35 @@ const MERCADO = [
   a('ALPA4.SA', 'ALPA4', 'Alpargatas PN', 'B3', 13.69, 9.9, 1.23, 500000),
 ];
 
+// A aba que abre agora é "Ações". Os casos que falam de ativos de outras
+// categorias precisam escolher a aba antes — e dizer isso em uma linha é
+// melhor que espalhar o mesmo clique por cinco testes.
+const irPara = (rotulo) =>
+  fireEvent.click([...document.querySelectorAll('.lpop-aba')].find(b => b.textContent === rotulo));
+
 describe('ListaPopulares — as abas', () => {
-  it('tem as cinco abas pedidas, e Popular começa selecionada', () => {
+  it('Ações vem na frente, e é ela que abre selecionada', () => {
     render(<ListaPopulares mercado={MERCADO}/>);
     const abas = [...document.querySelectorAll('.lpop-aba')];
     expect(abas.map(b => b.textContent)).toEqual(
-      ['Popular', 'Índices', 'Ações', 'Commodities', 'Criptomoedas']);
+      ['Ações', 'Popular', 'Índices', 'Commodities', 'Criptomoedas']);
     expect(abas[0].className).toMatch(/ativa/);
     expect(abas[0].getAttribute('aria-selected')).toBe('true');
   });
 
+  // A aba inicial sai de ABAS[0], não de um id escrito à mão. Sem isso,
+  // reordenar as abas deixaria a primeira aparecendo sem estar
+  // selecionada — com cara de bug.
+  it('a aba que abre é sempre a primeira da lista, seja qual for', () => {
+    render(<ListaPopulares mercado={MERCADO}/>);
+    const primeira = document.querySelector('.lpop-aba');
+    expect(primeira.textContent).toBe(ABAS[0].rotulo);
+    expect(primeira.getAttribute('aria-selected')).toBe('true');
+  });
+
   it('Popular é curadoria: a ordem é a de POPULARES, não a do /mercado', () => {
     render(<ListaPopulares mercado={MERCADO}/>);
+    irPara('Popular');
     const simbolos = [...document.querySelectorAll('.lpop-simbolo')].map(s => s.textContent);
     expect(simbolos).toEqual(['IBOV', 'USD/BRL', 'PETR4', 'VALE3', 'BTC', 'OURO', 'SPX', 'NDX']);
     // ALPA4 existe no /mercado mas NÃO é popular — não pode aparecer aqui
@@ -92,11 +109,13 @@ describe('ListaPopulares — as colunas', () => {
   it('subjacente é o nome completo do ativo', () => {
     render(<ListaPopulares mercado={MERCADO}/>);
     expect(screen.getByText('Petrobras PN')).toBeInTheDocument();
+    irPara('Commodities');
     expect(screen.getByText('Ouro (futuro)')).toBeInTheDocument();
   });
 
   it('alta e queda ganham classes de cor diferentes', () => {
     render(<ListaPopulares mercado={MERCADO}/>);
+    irPara('Popular');
     const linha = (s) => [...document.querySelectorAll('.lpop-linha')]
       .find(l => l.textContent.includes(s));
     expect(linha('BTC').querySelector('.bup')).not.toBeNull();   // +1,2%
@@ -122,6 +141,7 @@ describe('ListaPopulares — comportamento', () => {
   // menos que uma linha com "—" em tudo.
   it('ativo que o resumo não trouxe só não aparece', () => {
     render(<ListaPopulares mercado={MERCADO.filter(a => a.ticker !== '^NDX')}/>);
+    irPara('Popular');
     const simbolos = [...document.querySelectorAll('.lpop-simbolo')].map(s => s.textContent);
     expect(simbolos).not.toContain('NDX');
     expect(simbolos).toContain('SPX');
@@ -159,6 +179,7 @@ describe('o fim da tabela', () => {
   it('não renderiza nada depois da última linha de ativo', async () => {
     const { render } = await import('@testing-library/react');
     const { container } = render(<ListaPopulares mercado={MERCADO}/>);
+    irPara('Popular');
     const corpo = container.querySelector('tbody');
     const linhas = [...corpo.children];
     // toda linha do tbody é linha de ativo: nenhuma vazia, nenhum footer

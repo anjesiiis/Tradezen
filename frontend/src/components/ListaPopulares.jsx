@@ -29,9 +29,9 @@ const POPULARES = [
 ];
 
 const ABAS = [
+  { id: "acoes",       rotulo: "Ações",         mercados: ["B3", "NYSE", "NASDAQ"] },
   { id: "popular",     rotulo: "Popular",       mercados: null },
   { id: "indices",     rotulo: "Índices",       mercados: ["INDICE"] },
-  { id: "acoes",       rotulo: "Ações",         mercados: ["B3", "NYSE", "NASDAQ"] },
   { id: "commodities", rotulo: "Commodities",   mercados: ["COMMODITY"] },
   { id: "cripto",      rotulo: "Criptomoedas",  mercados: ["CRIPTO"] },
 ];
@@ -73,7 +73,11 @@ function formatarVariacao(v) {
 }
 
 export function ListaPopulares({ mercado = [], abrirAtivo }) {
-  const [aba, setAba] = useState("popular");
+  // A aba que abre é a PRIMEIRA da lista, lida de ABAS em vez de escrita
+  // à mão. Um "popular" solto aqui faria a primeira aba aparecer sem estar
+  // selecionada no dia em que alguém reordenasse — que é exatamente o que
+  // acabou de acontecer quando Ações passou pra frente.
+  const [aba, setAba] = useState(ABAS[0].id);
 
   const lista = useMemo(() => {
     if (aba === "popular") {
