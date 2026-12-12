@@ -345,13 +345,40 @@ def resumo_mercado(request: Request):
     if vencido and vencido[1]:
         return {"status": "ok", "dados": vencido[1], "cache": True, "vencido": True}
 
-    # Só cai aqui no primeiro acesso depois de subir o servidor, antes da
-    # thread de aquecimento terminar a primeira rodada.
-    try:
-        dados = _resumo_mercado_atualizado()
-        return {"status": "ok", "dados": dados, "cache": False}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    # CACHE VAZIO — e aqui NÃO se espera a busca. Este era o caminho que
+    # derrubava o servidor inteiro.
+    #
+    # O que acontecia: o Render free hiberna depois de 15 min parado. Quem
+    # chegava primeiro depois disso achava o cache vazio e caía numa busca
+    # de 73 ativos no Yahoo, de 6 em 6, com retentativa — medido em
+    # MINUTOS quando o Yahoo está devagar. Essa requisição segurava uma
+    # thread do pool o tempo todo, e todas as outras que chegavam ficavam
+    # paradas no mesmo lock. O pool do uvicorn tem 40 threads: bastavam
+    # algumas visitas pra esgotar, e aí NENHUMA rota respondia mais — nem
+    # /health, que só devolve um dicionário fixo. Medido: HTTP 000 em
+    # /health, /ativos e /ativo/{ticker} ao mesmo tempo.
+    #
+    # Agora a requisição volta na hora dizendo que está esquentando. A
+    # thread de aquecimento já está montando o resumo por fora, o frontend
+    # já mostra o esqueleto quando a lista vem vazia, e ele se recarrega
+    # sozinho a cada 60s — então o dado aparece sem ninguém ficar preso.
+    #
+    # `blocking=False` é o coração disto: se o aquecimento está rodando,
+    # esta requisição NÃO entra na fila do lock. Ela responde e sai.
+    if _lock_resumo.acquire(blocking=False):
+        try:
+            # Ninguém está buscando: vale tentar uma vez, mas sem prender
+            # quem chegar depois — os próximos caem no `aquecendo` abaixo.
+            dados = buscar_resumo_mercado()
+            if dados:
+                cache_set("resumo_mercado", dados)
+                return {"status": "ok", "dados": dados, "cache": False}
+        except Exception as e:
+            print(f"[resumo] primeira montagem falhou: {e}")
+        finally:
+            _lock_resumo.release()
+
+    return {"status": "ok", "dados": [], "cache": False, "aquecendo": True}
 
 
 # 120/min, e não 30: UMA pessoa com a bancada cheia já faz 8 pedidos por
