@@ -86,6 +86,22 @@ describe('o catálogo de ícones', () => {
     expect(fonte).toMatch(/BANDEIRAS\s*=/);
   });
 
+  // O serviço de favicon do Google RESPONDE 301 pra t{0..3}.gstatic.com, e
+  // a CSP vale pro destino do redirecionamento também. Sem esses hosts
+  // liberados, TODO logo de ação falha e cai no círculo com a letra —
+  // exatamente o sintoma que parecia "os logos nunca foram implementados".
+  // Só o host de partida no img-src não basta.
+  it('os destinos do redirecionamento do favicon estão na CSP', () => {
+    const vercel = JSON.parse(readFileSync(resolve(process.cwd(), 'vercel.json'), 'utf8'));
+    const csp = vercel.headers
+      .flatMap((r) => r.headers)
+      .find((h) => h.key === 'Content-Security-Policy').value;
+    const imgSrc = csp.match(/img-src[^;]*/)[0];
+    for (const host of ['t0.gstatic.com', 't1.gstatic.com', 't2.gstatic.com', 't3.gstatic.com']) {
+      expect(imgSrc, `${host} fora do img-src: os logos de ação não carregam`).toContain(host);
+    }
+  });
+
   it('todo logo externo vem de domínio liberado na CSP', () => {
     const vercel = JSON.parse(readFileSync(resolve(process.cwd(), 'vercel.json'), 'utf8'));
     const csp = vercel.headers
