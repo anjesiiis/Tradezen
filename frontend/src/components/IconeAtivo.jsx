@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { desenhoDaCommodity } from "../lib/iconesCommodities.jsx";
 
 // Logo real por ativo — cripto e ações têm empresa/moeda de verdade por trás
 // (CoinGecko/Clearbit); commodity e forex não têm "logo de empresa", usam um
@@ -89,23 +90,13 @@ const ICONE_ATIVO_INFO = {
   "^IXIC": { tipo:"bandeira", pais:"us", cor:"#3C3B6E" },
   "^DJI":  { tipo:"bandeira", pais:"us", cor:"#3C3B6E" },
 
-  // Commodities e forex — sem logo de empresa, símbolo dentro do círculo.
-  // Cor de cada uma remete à própria commodity (ouro amarelo, cobre
-  // alaranjado, WTI x Brent em tons diferentes de petróleo etc.) em vez de
-  // todas caírem no mesmo cinza genérico — mais fácil de reconhecer de
-  // relance na lista/ticker.
-  "GC=F":     { tipo:"simbolo", texto:"Au",  cor:"#FFD700" },
-  "SI=F":     { tipo:"simbolo", texto:"Ag",  cor:"#C0C0C0" },
-  "HG=F":     { tipo:"simbolo", texto:"Cu",  cor:"#B87333" },
-  "PL=F":     { tipo:"simbolo", texto:"Pt",  cor:"#A9B4C2" },
-  "CL=F":     { tipo:"simbolo", texto:"WTI", cor:"#4A4A4A" },
-  "BZ=F":     { tipo:"simbolo", texto:"BRT", cor:"#1B3A57" },
-  "NG=F":     { tipo:"simbolo", texto:"Gás", cor:"#4A90D9" },
-  "ZC=F":     { tipo:"simbolo", texto:"Mi",  cor:"#F4C430" },
-  "ZS=F":     { tipo:"simbolo", texto:"Sj",  cor:"#7CB342" },
-  "KC=F":     { tipo:"simbolo", texto:"Ca",  cor:"#6F4E37" },
-  "SB=F":     { tipo:"simbolo", texto:"Aç",  cor:"#E8B4B8" },
-  "CT=F":     { tipo:"simbolo", texto:"Al",  cor:"#D7DEE6" },
+  // FOREX — sem logo de empresa, símbolo da moeda dentro do círculo.
+  // As COMMODITIES saíram daqui: viraram desenho, em lib/iconesCommodities.jsx.
+  // Elas eram duas letras num círculo ("Au", "WTI", "Sj"), o que obriga a
+  // LER pra reconhecer — e numa lista de dezenas de linhas o olho quer
+  // reconhecer sem ler. Moeda não tem esse problema: "R$" e "€" JÁ são
+  // símbolos, e desenhar uma nota ou um cifrão genérico seria trocar um
+  // símbolo exato por um desenho ambíguo.
   "USDBRL=X": { tipo:"simbolo", texto:"R$",  cor:"#009C3B" },
   "EURBRL=X": { tipo:"simbolo", texto:"€",   cor:"#003399" },
   "GBPBRL=X": { tipo:"simbolo", texto:"£",   cor:"#C8102E" },
@@ -159,7 +150,19 @@ const BANDEIRAS = {
 export function IconeAtivo({ ticker, simbolo, corPadrao, tamanho=32 }){
   const [erro, setErro] = useState(false);
   const info = ICONE_ATIVO_INFO[ticker];
-  const cor = info?.cor || corPadrao || "#5A7299";
+  const commodity = desenhoDaCommodity(ticker);
+  const cor = commodity?.cor || info?.cor || corPadrao || "#5A7299";
+
+  // Commodity: desenho próprio, num círculo com a cor da matéria ao fundo.
+  if(commodity){
+    return (
+      <svg width={tamanho} height={tamanho} viewBox="0 0 32 32" style={{flexShrink:0}}
+           role="img" aria-label={simbolo||ticker}>
+        <circle cx="16" cy="16" r="16" fill={commodity.cor+"22"}/>
+        <g transform="translate(4, 4) scale(1)">{commodity.conteudo}</g>
+      </svg>
+    );
+  }
 
   if(info?.tipo==="img" && !erro){
     return (

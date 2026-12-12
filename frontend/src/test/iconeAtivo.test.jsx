@@ -36,9 +36,33 @@ describe('IconeAtivo — imagens por tipo de ativo', () => {
     }
   });
 
-  it('commodity mostra o símbolo da matéria-prima', () => {
+  // Commodity era um círculo com duas letras ("Au", "WTI", "Sj"), o que
+  // obriga a LER pra reconhecer. Virou desenho: a forma diz a família
+  // (moedas, gota, espiga, grão) e a cor diz qual.
+  it('commodity mostra desenho, não mais as duas letras', () => {
     const { container } = render(<IconeAtivo ticker="GC=F" simbolo="OURO"/>);
-    expect(container.querySelector('text').textContent).toBe('Au');
+    expect(container.querySelector('text')).toBeNull();
+    expect(container.querySelector('svg').getAttribute('aria-label')).toBe('OURO');
+    // ouro = moedas empilhadas, no dourado pedido
+    expect(container.innerHTML).toContain('#F4C430');
+    expect(container.querySelectorAll('ellipse').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('a mesma família compartilha a forma e se distingue pela cor', () => {
+    const svg = (t) => render(<IconeAtivo ticker={t} simbolo="X"/>).container.innerHTML;
+    // ouro e prata são os dois moedas, em cores diferentes
+    expect(svg('GC=F')).toContain('#F4C430');
+    expect(svg('SI=F')).toContain('#C9CDD4');
+    // petróleo é gota, não moeda
+    expect(svg('CL=F')).toContain('path');
+    // soja é espiga, no verde-oliva pedido
+    expect(svg('ZS=F')).toContain('#7A8B3A');
+  });
+
+  it('forex continua com símbolo de texto, de propósito', () => {
+    // "R$" e "€" JÁ são símbolos: trocar por desenho seria piorar.
+    const { container } = render(<IconeAtivo ticker="USDBRL=X" simbolo="USD/BRL"/>);
+    expect(container.querySelector('text').textContent).toBe('R$');
   });
 
   it('forex mostra o símbolo da moeda', () => {
@@ -112,5 +136,39 @@ describe('o catálogo de ícones', () => {
       const host = url.replace('https://', '');
       expect(imgSrc, `${host} não está em img-src da CSP`).toContain(host);
     }
+  });
+});
+
+describe('ícones de commodity', () => {
+  it('cobre as 21 commodities do catálogo do backend', async () => {
+    const { COMMODITIES, desenhoDaCommodity } = await import('../lib/iconesCommodities.jsx');
+    expect(Object.keys(COMMODITIES)).toHaveLength(21);
+    // as 8 que aparecem no dashboard (resumo: True em backend/ativos.py)
+    for (const t of ['GC=F', 'SI=F', 'CL=F', 'BZ=F', 'NG=F', 'ZC=F', 'ZS=F', 'KC=F']) {
+      expect(desenhoDaCommodity(t), `${t} sem desenho`).toBeTruthy();
+    }
+  });
+
+  it('ticker que não é commodity devolve null, sem quebrar', async () => {
+    const { desenhoDaCommodity } = await import('../lib/iconesCommodities.jsx');
+    for (const t of ['PETR4.SA', 'BTC-USD', 'USDBRL=X', '^BVSP', 'inexistente']) {
+      expect(desenhoDaCommodity(t)).toBeNull();
+    }
+  });
+
+  it('as cores pedidas estão nos ativos certos', async () => {
+    const { desenhoDaCommodity } = await import('../lib/iconesCommodities.jsx');
+    expect(desenhoDaCommodity('GC=F').cor).toBe('#F4C430');   // ouro dourado
+    expect(desenhoDaCommodity('ZS=F').cor).toBe('#7A8B3A');   // soja verde-oliva
+    // petróleo em cinza-escuro
+    expect(desenhoDaCommodity('CL=F').cor).toBe('#3A3F47');
+  });
+
+  it('nenhuma depende de biblioteca externa', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const fonte = readFileSync(resolve(process.cwd(), 'src/lib/iconesCommodities.jsx'), 'utf8');
+    expect(fonte).not.toMatch(/from ["']lucide/);
+    expect(fonte).not.toMatch(/https?:\/\//);   // nenhuma URL: nada de rede, nada de CSP
   });
 });
