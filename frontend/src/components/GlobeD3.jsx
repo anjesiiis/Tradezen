@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { geoDistance, geoGraticule10, geoOrthographic, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
+import { desenhoDoMercado } from "../lib/bandeirasGlobo.jsx";
 
 // Globo 3D interativo (d3.geoOrthographic) com o mapa real do mundo.
 //
@@ -32,7 +33,12 @@ const SENSIBILIDADE_TOQUE = 0.4;  // dedo: movimento mais direto
 const TOLERANCIA_DO_TOQUE = 8;    // px: acima disso o dedo está arrastando
 const DURACAO_DO_TOQUE = 400;     // ms: acima disso não é toque, é demora
 const RAIO_TOQUE = 22;            // alvo maior no dedo que no mouse
-const RAIO_HOVER = 14;            // px até o ponto pra o tooltip aparecer
+const RAIO_HOVER = 22;            // px até o ponto pra o tooltip aparecer
+// 22 de raio = alvo de 44px, o mínimo de acessibilidade em toque. Era 14
+// (28px) no mouse e 22 só no dedo; agora os dois são 44, porque mirar num
+// alvo que gira é difícil com qualquer apontador.
+const RAIO_BANDEIRA = 11;         // px: a bandeira tem 22 de diâmetro
+const SEPARACAO_MINIMA = 26;      // px entre dois ícones antes de afastar
 const ALTURA_DO_ROTULO = 12;      // px acima do ponto (sobe mais se houver outro ali)
 
 // Zoom: 1 é o tamanho de abertura, já 20% maior que o do primeiro desenho
@@ -127,22 +133,43 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
       for (const mercado of mercadosRef.current) {
         const no = pontosRef.current.get(mercado.id);
         if (!no) continue;
-        const daFrente = geoDistance([mercado.lng, mercado.lat], centro) < Math.PI / 2;
-        const xy = daFrente && projecao([mercado.lng, mercado.lat]);
+        // SUMIR NA BORDA, EM VEZ DE PISCAR.
+        // O corte em PI/2 é a linha do horizonte do globo: antes dela o
+        // ponto existia, depois sumia de uma vez. Com a bandeira, que é bem
+        // maior que a bolinha, esse corte seco virava um pisca-pisca na
+        // borda a cada volta. Agora os últimos ~11 graus são um
+        // esmaecimento: o ícone entra e sai como quem dobra a esquina.
+        const distancia = geoDistance([mercado.lng, mercado.lat], centro);
+        const BORDA = Math.PI / 2;
+        const FAIXA = 0.2;                 // rad (~11°) de transição
+        if (distancia >= BORDA) { no.style.display = "none"; continue; }
+        const xy = projecao([mercado.lng, mercado.lat]);
         if (!xy) { no.style.display = "none"; continue; }
         no.style.display = "";
-        no.setAttribute("transform", `translate(${xy[0]}, ${xy[1]})`);
+        no.style.opacity = distancia > BORDA - FAIXA
+          ? String(Math.max(0, (BORDA - distancia) / FAIXA).toFixed(2))
+          : "1";
+
+        // AFASTAR ÍCONE COLADO EM ÍCONE.
+        // NYSE, SPX, CME e USD caem quase no mesmo pixel; com bolinha de 4px
+        // dava pra conviver, com bandeira de 22 vira uma pilha ilegível. O
+        // ícone sobe até achar espaço — a ordem de MERCADOS_GLOBAIS decide
+        // quem fica no lugar certo e quem sobe, e ela é estável, então o
+        // arranjo não dança de um quadro pro outro.
+        let desvio = 0;
+        while (postos.some((p) => Math.abs(p.x - xy[0]) < SEPARACAO_MINIMA
+                               && Math.abs(p.y - (xy[1] - desvio)) < SEPARACAO_MINIMA)) {
+          desvio += SEPARACAO_MINIMA;
+        }
+        postos.push({ x: xy[0], y: xy[1] - desvio });
+        no.setAttribute("transform", `translate(${xy[0]}, ${xy[1] - desvio})`);
 
         // Brasília e São Paulo (ou Londres e Frankfurt) caem quase no mesmo
         // ponto: sem isso os rótulos ficam escritos um por cima do outro.
         const texto = no.querySelector("text");
         if (!texto) continue;
-        let altura = ALTURA_DO_ROTULO;
-        while (postos.some((p) => Math.abs(p.x - xy[0]) < 26 && Math.abs(p.y - (xy[1] - altura)) < 11)) {
-          altura += 11;
-        }
-        texto.setAttribute("y", String(-altura));
-        postos.push({ x: xy[0], y: xy[1] - altura });
+        // O rótulo sobe a partir da borda da bandeira, não do centro.
+        texto.setAttribute("y", String(-(RAIO_BANDEIRA + 5)));
       }
     }
 
@@ -397,6 +424,11 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
           const ativo = selecionado?.id === mercado.id;
           // moeda é ponto menor: são cinco e não devem poluir o mapa
           const raio = mercado.categoria === "moeda" ? 3 : 4;
+          // Bandeira do país, ou símbolo pros dois mercados sem país
+          // (cripto e commodities). Null cai no ponto colorido de antes —
+          // nenhum mercado está nesse caso hoje, mas um país novo no
+          // catálogo apareceria como ponto em vez de sumir.
+          const bandeira = desenhoDoMercado(mercado);
           return (
             <g
               key={mercado.id}
@@ -427,9 +459,30 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
             >
               {/* alvo invisível: o ponto da moeda tem raio 3 e o globo gira
                   enquanto se mira — clicar nele a olho nu seria sorte */}
-              <circle r="12" fill="transparent" />
+              <circle r={RAIO_TOQUE} fill="transparent" />
               <circle r={(ativo ? raio + 1.5 : raio) * 2.25} fill={mercado.cor} opacity="0.18" />
-              <circle r={ativo ? raio + 1.5 : raio} fill={mercado.cor} stroke={OCEANO} strokeWidth="1" />
+              {/* BANDEIRA DO PAÍS no lugar da bolinha colorida.
+                  Desenhada numa caixa de 24x24 (ver lib/bandeirasGlobo.jsx)
+                  e trazida pro tamanho do ícone aqui. O aro usa a cor da
+                  categoria — é ela que continua dizendo se o ponto é moeda,
+                  índice, ação ou cripto, informação que a bandeira sozinha
+                  não dá: quatro mercados dos EUA teriam a MESMA bandeira. */}
+              {bandeira ? (
+                <g className="globo-icone">
+                  <clipPath id={`recorte-${mercado.id}`}>
+                    <circle r={RAIO_BANDEIRA} />
+                  </clipPath>
+                  <g clipPath={`url(#recorte-${mercado.id})`}>
+                    <g transform={`translate(${-RAIO_BANDEIRA}, ${-RAIO_BANDEIRA}) scale(${(RAIO_BANDEIRA * 2) / 24})`}>
+                      {bandeira}
+                    </g>
+                  </g>
+                  <circle r={RAIO_BANDEIRA} fill="none"
+                          stroke={mercado.cor} strokeWidth={ativo ? 2.5 : 1.8} />
+                </g>
+              ) : (
+                <circle r={ativo ? raio + 1.5 : raio} fill={mercado.cor} stroke={OCEANO} strokeWidth="1" />
+              )}
               <text y={-ALTURA_DO_ROTULO} textAnchor="middle" fill={mercado.cor} fontSize="10" fontWeight="700">
                 {mercado.codigo || mercado.sigla}
               </text>
