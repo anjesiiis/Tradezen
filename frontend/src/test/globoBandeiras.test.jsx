@@ -186,3 +186,87 @@ describe('o arrasto do globo sempre solta', () => {
     expect(corpo).toMatch(/if \(!arrastoRef\.current\) return/);
   });
 });
+
+// ── O ZOOM NÃO PODE COLAR OS ÍCONES ──
+describe('separação dos ícones sob zoom', () => {
+  const fonte = ler('src/components/GlobeD3.jsx');
+
+  // A CAUSA DO BUG: o deslocamento era aplicado a cada ponto em relação a
+  // SI MESMO. Brasília fica ao norte de São Paulo, então o IBOV subia e o
+  // BRL descia — os dois trocavam de lado e vinham um na direção do outro.
+  // A distância era |separação geográfica − 2r|, e a geográfica cresce com
+  // o zoom: havia uma faixa em que os dois se encontravam.
+  it('a órbita gira em volta do CENTRO do grupo, não de cada ponto', () => {
+    expect(fonte).toMatch(/centrosRef/);
+    expect(fonte).toMatch(/centro\[0\] \+ Math\.cos\(angulo\)/);
+    // o jeito antigo não pode voltar
+    expect(fonte).not.toMatch(/xy\[0\] \+ dx/);
+  });
+
+  it('o centro ignora membro escondido atrás do globo', () => {
+    // senão o centro seria puxado por um ponto que ninguém vê
+    const passada = fonte.match(/PRIMEIRA PASSADA[\s\S]*?centrosRef\.current = new Map/)[0];
+    expect(passada).toMatch(/geoDistance/);
+  });
+
+  it('o raio da órbita cresce com o zoom, com piso legível', () => {
+    expect(fonte).toMatch(/raio \* FRACAO_ORBITA/);
+    expect(fonte).toMatch(/Math\.max\(legivel, porZoom\)/);
+  });
+
+  // A conta do arquivo, reproduzida sobre a faixa de zoom que EXISTE
+  // (ZOOM_MIN a ZOOM_MAX) e os dois tamanhos de globo.
+  const constantes = () => ({
+    alvo: Number(fonte.match(/const SEPARACAO_ALVO = (\d+)/)[1]),
+    fracao: Number(fonte.match(/const FRACAO_ORBITA = ([\d.]+)/)[1]),
+    teto: Number(fonte.match(/const FRACAO_MAXIMA = ([\d.]+)/)[1]),
+    zMin: Number(fonte.match(/const ZOOM_MIN = ([\d.]+)/)[1]),
+    zMax: Number(fonte.match(/const ZOOM_MAX = ([\d.]+)/)[1]),
+  });
+  const distancia = (raio, n, c) => {
+    const legivel = c.alvo / (2 * Math.sin(Math.PI / n));
+    const r = Math.min(Math.max(legivel, raio * c.fracao), raio * c.teto);
+    return 2 * r * Math.sin(Math.PI / n);
+  };
+
+  it('os ícones NUNCA se sobrepõem, em zoom nenhum e em tela nenhuma', () => {
+    const c = constantes();
+    const ICONE = 28;   // o maior dos dois (desktop); no celular é 22
+    for (const base of [207, 126]) {          // globo de 460px e de 280px
+      for (const zoom of [c.zMin, 1, 1.5, 2, c.zMax]) {
+        for (const n of [2, 3, 4]) {
+          expect(Math.round(distancia(base * zoom, n, c)),
+            `globo ${base * 2}px, zoom ${zoom}, ${n} ícones`).toBeGreaterThan(ICONE);
+        }
+      }
+    }
+  });
+
+  it('no globo do desktop, entrega os 50px pedidos', () => {
+    const c = constantes();
+    for (const zoom of [1, 1.5, 2, c.zMax]) {
+      for (const n of [2, 3, 4]) {
+        expect(Math.round(distancia(207 * zoom, n, c)),
+          `zoom ${zoom}, ${n} ícones`).toBeGreaterThanOrEqual(c.alvo);
+      }
+    }
+  });
+
+  it('aproximar AFASTA os ícones, nunca aproxima', () => {
+    const c = constantes();
+    for (const n of [2, 3, 4]) {
+      let anterior = 0;
+      for (const zoom of [c.zMin, 1, 1.5, 2, c.zMax]) {
+        const d = distancia(207 * zoom, n, c);
+        expect(d, `${n} ícones, zoom ${zoom}`).toBeGreaterThanOrEqual(anterior - 0.001);
+        anterior = d;
+      }
+    }
+  });
+
+  it('ícone de 28px no desktop e 22px no celular, hitbox 44 nos dois', () => {
+    expect(fonte).toMatch(/tamanho >= GLOBO_GRANDE \? 14 : 11/);
+    const toque = Number(fonte.match(/const RAIO_TOQUE = (\d+)/)[1]);
+    expect(toque * 2).toBe(44);
+  });
+});

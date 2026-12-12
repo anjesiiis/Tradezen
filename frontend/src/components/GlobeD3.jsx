@@ -37,7 +37,13 @@ const RAIO_HOVER = 22;            // px até o ponto pra o tooltip aparecer
 // 22 de raio = alvo de 44px, o mínimo de acessibilidade em toque. Era 14
 // (28px) no mouse e 22 só no dedo; agora os dois são 44, porque mirar num
 // alvo que gira é difícil com qualquer apontador.
-const RAIO_BANDEIRA = 11;         // px: a bandeira tem 22 de diâmetro
+// TAMANHO DA BANDEIRA, por tamanho de tela.
+// 28px no desktop e 22px no celular: no celular o globo inteiro cabe em
+// 280px, e bandeira de 28 ali come o mapa. O ALVO DE CLIQUE não muda —
+// fica em 44px nos dois (RAIO_TOQUE), que é o mínimo de acessibilidade:
+// o usuário vê um ícone menor e acerta uma área maior.
+const GLOBO_GRANDE = 400;         // px: acima disto é desktop
+const raioDaBandeira = (tamanho) => (tamanho >= GLOBO_GRANDE ? 14 : 11);
 // ÓRBITA, NÃO PILHA. A versão anterior empurrava o ícone PRA CIMA em
 // passos fixos de 26px quando dois caíam no mesmo lugar. Dois problemas:
 // o terceiro ícone de um país subia 52px e saía da esfera, e o passo era
@@ -70,11 +76,20 @@ const BORDA_POR_CATEGORIA = {
 // isolando o raio: r = 50 / (2·sen(π/n)). Isso dá 25px com dois, 28,9 com
 // três e 35,4 com quatro — o círculo cresce junto com a multidão, e a
 // distância é sempre a mesma.
-const SEPARACAO_ALVO = 50;        // px entre ícones vizinhos
+const SEPARACAO_ALVO = 50;        // px entre vizinhos — o PISO da órbita
+// A órbita cresce com o zoom: 8% do raio aparente do globo. Sem isto,
+// aproximar afastava as CIDADES e deixava os ícones proporcionalmente
+// grudados, que era a queixa.
+const FRACAO_ORBITA = 0.08;
 // Teto proporcional ao globo, e é ele que impede o bug de novembro: com a
 // página rolando o globo é remedido menor por um instante, e sem isto um
 // raio em pixel fixo jogaria a bandeira pra fora da esfera.
-const FRACAO_MAXIMA = 0.22;       // do raio do globo
+// Teto proporcional ao globo: impede a bandeira de escapar da esfera
+// quando a página rola e o globo é remedido menor por um instante. 30% do
+// raio, com o ícone tendo 14px, põe a borda dele a ~37% do centro — longe
+// da linha do horizonte. Era 22%, e no globo pequeno do celular isso
+// cortava a separação de quatro ícones pra 39px antes da hora.
+const FRACAO_MAXIMA = 0.30;       // do raio do globo
 const ALTURA_DO_ROTULO = 12;      // px acima do ponto (sobe mais se houver outro ali)
 
 // Zoom: 1 é o tamanho de abertura, já 20% maior que o do primeiro desenho
@@ -124,6 +139,9 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
   // então recalcula quando `mercados` muda. Com só o dólar ligado nos EUA,
   // ele volta pro centro em vez de ficar numa órbita de um elemento só.
   const orbitaRef = useRef(new Map());
+  // Centro de cada grupo, em pixel, recalculado a cada quadro: a projeção
+  // muda com a rotação e com o zoom, então o centro muda junto.
+  const centrosRef = useRef(new Map());
 
   const rotacaoRef = useRef([40, 10]);   // abre virado pro Brasil
   const zoomRef = useRef(1);
@@ -170,6 +188,27 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
       malhaRef.current?.setAttribute("d", caminho(malha) || "");
 
       const centro = [-rotacaoRef.current[0], -rotacaoRef.current[1]];
+
+      // PRIMEIRA PASSADA: onde fica o centro de cada grupo.
+      // É a média das posições projetadas dos membros VISÍVEIS — membro
+      // que está atrás do globo não entra, senão o centro seria puxado por
+      // um ponto que ninguém vê.
+      const somas = new Map();
+      for (const mercado of mercadosRef.current) {
+        const orbita = orbitaRef.current.get(mercado.id);
+        if (!orbita) continue;
+        if (geoDistance([mercado.lng, mercado.lat], centro) >= Math.PI / 2) continue;
+        const ponto = projecao([mercado.lng, mercado.lat]);
+        if (!ponto) continue;
+        const acc = somas.get(orbita.chave) || { x: 0, y: 0, n: 0 };
+        acc.x += ponto[0]; acc.y += ponto[1]; acc.n += 1;
+        somas.set(orbita.chave, acc);
+      }
+      centrosRef.current = new Map(
+        [...somas.entries()].map(([k, a]) => [k, [a.x / a.n, a.y / a.n]]),
+      );
+
+      // SEGUNDA PASSADA: desenha cada ponto.
       for (const mercado of mercadosRef.current) {
         const no = pontosRef.current.get(mercado.id);
         if (!no) continue;
@@ -190,31 +229,47 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
           ? String(Math.max(0, (BORDA - distancia) / FAIXA).toFixed(2))
           : "1";
 
-        // ÓRBITA: mercados do mesmo país se espalham num relógio em volta
-        // do ponto real. Com três, dá 12h, 4h e 8h. O raio acompanha o do
-        // globo, então nada escapa da esfera quando a tela muda de tamanho.
+        // ÓRBITA EM VOLTA DO CENTRO DO GRUPO — e o "do grupo" é o conserto.
+        //
+        // Antes o deslocamento era aplicado a cada ponto em relação A SI
+        // MESMO, e isso fazia a órbita brigar com a geografia. No Brasil:
+        // Brasília fica ao NORTE de São Paulo; o IBOV (São Paulo) era
+        // empurrado pra cima e o BRL (Brasília) pra baixo, então os dois
+        // TROCAVAM DE LADO e vinham um na direção do outro. A distância
+        // final era |separação geográfica − 2r|, e como a geográfica cresce
+        // com o zoom e 2r era fixo, havia uma faixa de zoom em que os dois
+        // se encontravam. Medido, com o ícone de 22px:
+        //     zoom 1,0 → 22px   zoom 1,5 → 8px   zoom 2,0 → 6px
+        // Era exatamente o "de longe parece OK, de perto fica ilegível".
+        //
+        // Girando em volta do CENTRO do grupo, os membros ficam sobre um
+        // círculo e a distância entre vizinhos é a corda — não depende mais
+        // de onde cada cidade está nem de quanto o globo cresceu.
         const orbita = orbitaRef.current.get(mercado.id);
-        let dx = 0, dy = 0;
+        let destino = xy;
         if (orbita) {
-          // Raio que entrega SEPARACAO_ALVO entre vizinhos, limitado a uma
-          // fração do globo pra nunca escapar da esfera.
-          const preciso = SEPARACAO_ALVO / (2 * Math.sin(Math.PI / orbita.total));
-          const r = Math.min(preciso, raio * FRACAO_MAXIMA);
-          // ordem 0 em 12h: o primeiro da lista sobe (no Brasil, o IBOV),
-          // e o segundo desce (o BRL). A ordem vem de PONTOS_DO_GLOBO e é
-          // estável, então o arranjo não muda de um quadro pro outro.
+          const centro = centrosRef.current.get(orbita.chave) || xy;
+          // O raio cresce com o ZOOM: é uma fração do raio aparente do
+          // globo, com piso na distância legível. Sem a fração, aproximar
+          // aumentava o espaço entre as cidades e não entre os ícones, e a
+          // órbita ficava proporcionalmente miúda.
+          const porZoom = raio * FRACAO_ORBITA;
+          const legivel = SEPARACAO_ALVO / (2 * Math.sin(Math.PI / orbita.total));
+          const r = Math.min(Math.max(legivel, porZoom), raio * FRACAO_MAXIMA);
+          // ordem 0 em 12h: o primeiro da lista fica ao norte (no Brasil, o
+          // IBOV) e o segundo ao sul (o BRL). A ordem vem de
+          // PONTOS_DO_GLOBO e é estável, então o arranjo não dança.
           const angulo = (orbita.ordem / orbita.total) * Math.PI * 2 - Math.PI / 2;
-          dx = Math.cos(angulo) * r;
-          dy = Math.sin(angulo) * r;
+          destino = [centro[0] + Math.cos(angulo) * r, centro[1] + Math.sin(angulo) * r];
         }
-        no.setAttribute("transform", `translate(${xy[0] + dx}, ${xy[1] + dy})`);
+        no.setAttribute("transform", `translate(${destino[0]}, ${destino[1]})`);
 
         // Brasília e São Paulo (ou Londres e Frankfurt) caem quase no mesmo
         // ponto: sem isso os rótulos ficam escritos um por cima do outro.
         const texto = no.querySelector("text");
         if (!texto) continue;
         // O rótulo sobe a partir da borda da bandeira, não do centro.
-        texto.setAttribute("y", String(-(RAIO_BANDEIRA + 5)));
+        texto.setAttribute("y", String(-(raioDaBandeira(tamanho) + 5)));
       }
     }
 
@@ -241,9 +296,9 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
       porPais.get(chave).push(m.id);
     }
     const mapa = new Map();
-    for (const ids of porPais.values()) {
+    for (const [chave, ids] of porPais.entries()) {
       if (ids.length < 2) continue;   // sozinho fica no lugar exato
-      ids.forEach((id, ordem) => mapa.set(id, { ordem, total: ids.length }));
+      ids.forEach((id, ordem) => mapa.set(id, { ordem, total: ids.length, chave }));
     }
     orbitaRef.current = mapa;
   }, [mercados]);
@@ -572,14 +627,14 @@ export default function GlobeD3({ mercados = [], selecionado, aoSelecionar, aoTo
               {bandeira ? (
                 <g className="globo-icone">
                   <clipPath id={`recorte-${mercado.id}`}>
-                    <circle r={RAIO_BANDEIRA} />
+                    <circle r={raioDaBandeira(tamanho)} />
                   </clipPath>
                   <g clipPath={`url(#recorte-${mercado.id})`}>
-                    <g transform={`translate(${-RAIO_BANDEIRA}, ${-RAIO_BANDEIRA}) scale(${(RAIO_BANDEIRA * 2) / 24})`}>
+                    <g transform={`translate(${-raioDaBandeira(tamanho)}, ${-raioDaBandeira(tamanho)}) scale(${(raioDaBandeira(tamanho) * 2) / 24})`}>
                       {bandeira}
                     </g>
                   </g>
-                  <circle r={RAIO_BANDEIRA} fill="none"
+                  <circle r={raioDaBandeira(tamanho)} fill="none"
                           stroke={BORDA_POR_CATEGORIA[mercado.categoria] || mercado.cor}
                           strokeWidth={ativo ? 2.5 : 1.8} />
                 </g>
