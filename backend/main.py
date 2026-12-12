@@ -79,6 +79,7 @@ from admin_modelos import router as admin_modelos_router
 from admin_templates_canal_baixa import router as admin_templates_canal_baixa_router
 from admin_usuarios import router as admin_usuarios_router
 from padroes_marcados import router as padroes_marcados_router
+from padroes_detectados import router as padroes_detectados_router
 from planos import router as usuario_router
 from analises import router as analises_router
 from alertas import router as alertas_router
@@ -193,6 +194,7 @@ for _router in admin_templates_extras_routers:
 for _router in admin_templates_fracasso_routers:
     app.include_router(_router)
 app.include_router(padroes_marcados_router)
+app.include_router(padroes_detectados_router)
 # Plano do usuário logado (/eu) e o painel de planos do admin
 app.include_router(usuario_router)
 app.include_router(admin_usuarios_router)

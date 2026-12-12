@@ -1324,6 +1324,51 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .mais-ativos-faixa::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px}
 .mais-ativos-card{flex:0 0 260px;min-width:220px;scroll-snap-align:start}
 
+/* ── Padrões Detectados (faixa do Dashboard) ───────────────── */
+/* Cores do design system via variáveis: --up/--down pra direção,
+   --accent pro convite. Nada de hex solto aqui. */
+.pdet{display:flex;flex-direction:column;gap:10px;margin-top:16px;min-width:0}
+.pdet-topo-barra{display:flex;align-items:center;gap:10px}
+.pdet-titulo{font-size:13px;font-weight:700;color:var(--text);margin:0}
+.pdet-selo{font-size:10px;font-weight:700;color:var(--accent);background:rgba(41,98,255,.12);border:1px solid rgba(41,98,255,.3);border-radius:999px;padding:2px 8px}
+.pdet-contagem{font-size:11px;color:var(--text2)}
+.pdet-setas{display:flex;gap:6px;flex-shrink:0;margin-left:auto}
+.pdet-seta{width:30px;height:30px;border-radius:8px;background:var(--card);border:1px solid var(--border);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s,color .15s}
+.pdet-seta:hover{background:var(--s2);border-color:var(--accent);color:var(--accent)}
+@media (max-width:767px){.pdet-setas{display:none}}
+
+.pdet-area{position:relative;min-width:0}
+.pdet-faixa{display:flex;flex-direction:row;flex-wrap:nowrap;gap:16px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:8px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
+.pdet-faixa::-webkit-scrollbar{height:6px}
+.pdet-faixa::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px}
+
+.pdet-card{flex:0 0 240px;min-width:210px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,transform .15s}
+.pdet-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pdet-topo{display:flex;align-items:center;gap:8px;min-width:0}
+.pdet-ticker{font-size:13px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.pdet-tf{margin-left:auto;font-size:10px;color:var(--text2);border:1px solid var(--border);border-radius:5px;padding:1px 6px}
+.pdet-padrao{font-size:12px;font-weight:600;line-height:1.3}
+.pdet-grafico{position:relative;display:block;height:46px}
+.pdet-rodape{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--text2)}
+.pdet-qualidade{font-variant-numeric:tabular-nums}
+.pdet-resultado{margin-left:auto;font-weight:600}
+.pdet-vazio{margin:4px 0 0;font-size:12px;color:var(--text2)}
+
+/* Fundo do paywall: formas, sem texto nenhum. Não existe ticker nem
+   porcentagem aqui de propósito — ver o comentário do componente. */
+.pdet-card-vazio{cursor:not-allowed;pointer-events:none;filter:blur(3px);gap:10px}
+.pdet-barra{display:block;height:9px;border-radius:5px;background:var(--s2)}
+.pdet-barra-alta{height:40px;width:100%;border-radius:8px}
+
+.pdet-bloqueio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:12px;background:linear-gradient(90deg,rgba(15,17,24,.78),rgba(15,17,24,.94));cursor:not-allowed}
+:root[data-theme="light"] .pdet-bloqueio{background:linear-gradient(90deg,rgba(255,255,255,.78),rgba(255,255,255,.94))}
+.pdet-convite{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:0 16px}
+.pdet-cadeado{font-size:22px}
+.pdet-convite-tit{font-size:15px;font-weight:600;color:var(--text)}
+.pdet-convite-sub{font-size:12px;color:var(--text2)}
+.pdet-botao{margin-top:6px;background:var(--accent);color:#fff;border:none;border-radius:28px;padding:12px 32px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+.pdet-botao:hover{filter:brightness(1.08)}
+
 .globo-bloco{padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:visible}
 .globo-bloco-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .globo-bloco-titulo{font-size:13px;font-weight:700;color:var(--text)}

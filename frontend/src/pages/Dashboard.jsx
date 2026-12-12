@@ -4,7 +4,7 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import PopupLimiteTelas, { foiVistoNaSessao, marcarVistoNaSessao } from "../components/PopupLimiteTelas.jsx";
 import { colunasDaGrade, cortarExtras, limiteDeTelas, limiteDeTelasExtras, motivoDoBloqueio } from "../lib/limitesTelas.js";
 import { AssetCard, SkeletonCard } from "../components/AssetCard.jsx";
-import { MaisAtivos } from "../components/MaisAtivos.jsx";
+import { PadroesDetectados } from "../components/PadroesDetectados.jsx";
 import { TopAtivosMobile } from "../components/TopAtivosMobile.jsx";
 import Header from "../components/Header.jsx";
 import { IconeAtivo } from "../components/IconeAtivo.jsx";
@@ -512,7 +512,7 @@ function AppInner(){
             {!isMobile && <GloboMercados/>}
           </div>
 
-          <MaisAtivos mercado={mercado} abrirAtivo={abrirAtivo}/>
+          <PadroesDetectados abrirAtivo={abrirAtivo}/>
 
           {/* Ticker */}
           <div className="tbar">
