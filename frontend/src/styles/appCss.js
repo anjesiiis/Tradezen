@@ -1384,6 +1384,27 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .globo-filtro-caixa{width:13px;height:13px;border:1px solid var(--border);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--accent);flex-shrink:0}
 .globo-filtro.ligado .globo-filtro-caixa{border-color:var(--accent)}
 
+/* ── Bottom sheet do globo (só no celular) ─────────────────── */
+/* Não tem @media aqui: quem decide é o JS (useIsMobile), e o sheet só
+   existe na árvore quando é celular. Media query além disso faria o
+   mesmo estado ter duas aparências. */
+.sheet-fundo{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;animation:sheet-fundo-entra .3s ease-out}
+/* z-index 10000: a navbar de baixo é 9999, e o sheet cobre ela. */
+@keyframes sheet-fundo-entra{from{opacity:0}to{opacity:1}}
+@keyframes sheet-sobe{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet{position:relative;width:100%;max-width:560px;max-height:70vh;min-height:50vh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-bottom:none;border-radius:16px 16px 0 0;box-shadow:0 -10px 32px rgba(0,0,0,.5);animation:sheet-sobe .3s ease-out;transition:transform .2s ease-out;touch-action:pan-y}
+/* Respiro do iPhone com notch: sem isto a última linha da lista fica
+   embaixo da barra de gestos do sistema. */
+.sheet-corpo{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding:4px 16px calc(16px + env(safe-area-inset-bottom));font-size:13px;color:var(--text)}
+.sheet-corpo strong{font-size:16px;padding-right:28px}
+.sheet-corpo p{margin:2px 0 6px;font-size:12px;line-height:1.5;color:var(--text3)}
+.sheet-alca{flex-shrink:0;width:40px;height:4px;border-radius:2px;background:var(--text2);opacity:.5;margin:10px auto 6px}
+.sheet-x{position:absolute;top:10px;right:10px;width:24px;height:24px;border:none;background:none;color:var(--text2);font-size:14px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;z-index:1}
+.sheet-x:hover{color:var(--text)}
+/* A lista de voláteis rola junto com o corpo do sheet — ela não ganha
+   rolagem própria, senão viram duas barras aninhadas em 375px. */
+.sheet-corpo .tv-bloco{border-top:1px solid var(--border);margin-top:4px;padding-top:8px}
+
 .globo-popup{position:absolute;background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:5px;box-shadow:0 10px 32px rgba(0,0,0,.5);z-index:20}
 .globo-popup strong{font-size:13px;padding-right:16px}
 .globo-popup-local{font-size:10px;color:var(--text2)}

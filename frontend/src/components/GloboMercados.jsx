@@ -5,7 +5,9 @@ import { CATEGORIAS, PONTOS_DO_GLOBO, variacaoDoDia } from "../lib/mercadosGloba
 import { buscarTopAcoes } from "../lib/topAcoes.js";
 import { grupoDoPonto } from "../lib/topVolateis.js";
 import TopVolateis from "./TopVolateis.jsx";
+import SheetMercado from "./SheetMercado.jsx";
 import { fmtP } from "../lib/mercado.js";
+import { useIsMobile } from "../hooks/useIsMobile.js";
 
 // Bloco do globo da página inicial: o globo em si, a coluna de filtros e o
 // card que abre ao clicar num ponto. O desenho do globo fica no GlobeD3,
@@ -20,6 +22,8 @@ const MAX_GLOBO_COMPACTO = 280;   // celular: cabe sem empurrar a lista
 
 export default function GloboMercados({ compacto = false }) {
   const navigate = useNavigate();
+  // No celular o card do ponto vira bottom sheet: ver SheetMercado.jsx.
+  const isMobile = useIsMobile();
   const [cotacoes, setCotacoes] = useState(null);
   // { acao:true, moeda:true, cripto:true, indice:true } — todos ligados
   const [filtros, setFiltros] = useState(() =>
@@ -133,6 +137,7 @@ export default function GloboMercados({ compacto = false }) {
                 mercado={selecionado}
                 posicao={posicao}
                 area={area}
+                noCelular={isMobile}
                 aoFechar={() => setSelecionado(null)}
                 aoAbrirAcao={(acao) => {
                   setSelecionado(null);
@@ -145,6 +150,7 @@ export default function GloboMercados({ compacto = false }) {
                 dado={cotacoes?.[selecionado.indice]}
                 posicao={posicao}
                 area={area}
+                noCelular={isMobile}
                 aoFechar={() => setSelecionado(null)}
                 aoVerIndice={() => navigate(`/ativo/${encodeURIComponent(selecionado.indice)}`)}
                 aoAbrirAtivo={(ativo) => {
@@ -180,9 +186,54 @@ export default function GloboMercados({ compacto = false }) {
   );
 }
 
+// MOLDURA DO CARD DO PONTO — duas, pela mesma razão de sempre
+// ===========================================================
+// No desktop o card é posicionado em `absolute` ao lado do ponto clicado,
+// dentro da área do globo: é o que deixa claro QUAL ponto foi clicado.
+//
+// No celular isso não cabe. A área do globo compacta tem no máximo 280px
+// de altura e o card tem 340 — ele vazava por baixo e caía em cima da
+// lista de ativos. Era essa sobreposição, e não um erro de dado, que fazia
+// o conteúdo parecer trocado: o título de seção da tabela de trás aparecia
+// encavalado no card do mercado.
+//
+// Então no celular o mesmo conteúdo entra num bottom sheet (SheetMercado),
+// que sai do fluxo da página. O conteúdo é um só — só a moldura troca.
+function Moldura({ noCelular, titulo, largura, posicao, area, altura, aoFechar, children }) {
+  if (noCelular) {
+    return <SheetMercado titulo={titulo} aoFechar={aoFechar}>{children}</SheetMercado>;
+  }
+  const { esquerda, topo } = encaixar(posicao, area, largura, altura);
+  return (
+    <div
+      className="globo-popup"
+      style={{ left: esquerda, top: topo, width: largura }}
+      role="dialog"
+      aria-label={titulo}
+    >
+      <button type="button" className="globo-popup-x" onClick={aoFechar} aria-label="Fechar">✕</button>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * O rótulo do botão de ação, pelo que o ponto É.
+ *
+ * Dizia "Ver Índice" pra tudo, inclusive pro BRL — que não é índice
+ * nenhum. O destino continua o mesmo em todos os casos (o gráfico do
+ * ticker do ponto); o que muda é só o nome, que agora não mente.
+ */
+function rotuloDoBotao(mercado) {
+  if (mercado.categoria === "moeda") return "Ver Moeda";
+  if (mercado.grupo === "cripto") return "Ver Cripto";
+  if (mercado.grupo === "commodity") return "Ver Commodity";
+  return "Ver Índice";
+}
+
 // Popup de uma praça de ações: as cinco mais negociadas do dia, por
 // volume de verdade (ver lib/topAcoes.js). Cada linha abre o gráfico.
-function PopupAcoes({ mercado, posicao, area, aoFechar, aoAbrirAcao }) {
+function PopupAcoes({ mercado, posicao, area, noCelular, aoFechar, aoAbrirAcao }) {
   // { estado: "buscando" | "pronto" | "erro", lista }
   const [busca, setBusca] = useState({ estado: "buscando", lista: [] });
 
@@ -200,16 +251,16 @@ function PopupAcoes({ mercado, posicao, area, aoFechar, aoAbrirAcao }) {
   const acoes = busca.estado === "pronto" ? busca.lista : null;
   const erro = busca.estado === "erro";
 
-  const { esquerda, topo } = encaixar(posicao, area, 248, 340);
-
   return (
-    <div
-      className="globo-popup globo-popup-acoes"
-      style={{ left: esquerda, top: topo, width: 248 }}
-      role="dialog"
-      aria-label={mercado.nome}
+    <Moldura
+      noCelular={noCelular}
+      titulo={mercado.nome}
+      largura={248}
+      altura={340}
+      posicao={posicao}
+      area={area}
+      aoFechar={aoFechar}
     >
-      <button type="button" className="globo-popup-x" onClick={aoFechar} aria-label="Fechar">✕</button>
       <strong style={{ color: mercado.cor }}>{mercado.sigla}</strong>
       <span className="globo-popup-local">{mercado.cidade} · {mercado.pais}</span>
       <span className="globo-popup-rotulo">Top 5 mais negociadas</span>
@@ -237,7 +288,7 @@ function PopupAcoes({ mercado, posicao, area, aoFechar, aoAbrirAcao }) {
           quase nunca dão a mesma lista. As duas no mesmo card porque o
           clique é o mesmo. */}
       <TopVolateis grupo={grupoDoPonto(mercado)} aoAbrirAtivo={aoAbrirAcao} />
-    </div>
+    </Moldura>
   );
 }
 
@@ -251,17 +302,23 @@ function encaixar(posicao, area, largura, altura) {
 }
 
 // Card flutuante do ponto clicado, preso dentro da área do globo.
-function PopupMercado({ mercado, dado, posicao, area, aoFechar, aoVerIndice, aoAbrirAtivo }) {
+function PopupMercado({ mercado, dado, posicao, area, noCelular, aoFechar, aoVerIndice, aoAbrirAtivo }) {
   const grupo = grupoDoPonto(mercado);
   const LARGURA = grupo ? 248 : 226;
   // Com a lista dos voláteis o card cresce; sem ela fica como era.
   const ALTURA = grupo ? 340 : 188;
-  const { esquerda, topo } = encaixar(posicao, area, LARGURA, ALTURA);
   const alta = dado ? dado.variacao >= 0 : null;
 
   return (
-    <div className="globo-popup" style={{ left: esquerda, top: topo, width: LARGURA }} role="dialog" aria-label={mercado.nome}>
-      <button type="button" className="globo-popup-x" onClick={aoFechar} aria-label="Fechar">✕</button>
+    <Moldura
+      noCelular={noCelular}
+      titulo={mercado.nome}
+      largura={LARGURA}
+      altura={ALTURA}
+      posicao={posicao}
+      area={area}
+      aoFechar={aoFechar}
+    >
       <strong style={{ color: mercado.cor }}>{mercado.sigla}</strong>
       <span className="globo-popup-local">{mercado.nome} · {mercado.pais}</span>
       <p>{mercado.descricao}</p>
@@ -269,13 +326,15 @@ function PopupMercado({ mercado, dado, posicao, area, aoFechar, aoVerIndice, aoA
         <span className={`globo-popup-var ${alta === null ? "" : alta ? "alta" : "baixa"}`}>
           {dado ? `${alta ? "▲" : "▼"} ${Math.abs(dado.variacao).toFixed(2)}%` : "—"}
         </span>
-        <button type="button" className="globo-popup-btn" onClick={aoVerIndice}>Ver Índice</button>
+        <button type="button" className="globo-popup-btn" onClick={aoVerIndice}>
+          {rotuloDoBotao(mercado)}
+        </button>
       </div>
 
       {/* Moeda e os dois índices com papéis no catálogo (B3 e EUA) ganham
           a lista. Londres, Tóquio, Frankfurt e Hong Kong não: ranquear
           "os mais voláteis de Tóquio" com ação americana seria mentira. */}
       <TopVolateis grupo={grupo} aoAbrirAtivo={aoAbrirAtivo} />
-    </div>
+    </Moldura>
   );
 }

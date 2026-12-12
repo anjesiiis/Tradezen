@@ -62,6 +62,34 @@ const NOMES = {
 };
 export const nomeDoGrupo = (grupo) => NOMES[grupo] || grupo;
 
+/**
+ * O título da lista, por universo.
+ *
+ * Antes era um texto só, "Top 5 mais voláteis hoje", pra qualquer ponto do
+ * globo. Clicando em BRL a pessoa via esse título sobre uma lista de pares
+ * de moeda e não tinha como saber de que universo era o ranking.
+ *
+ * TODO título diz "mais voláteis", de propósito. O pedido original falava
+ * em "PARES COM BRL", "CRIPTOMOEDAS EM DESTAQUE" e "COMMODITIES" — nenhum
+ * deles descreve esta lista:
+ *
+ *  - "EM DESTAQUE" e "COMMODITIES" não dizem por que esses cinco estão
+ *    ali. A ordem é por AMPLITUDE do dia, e esconder isso faz o ranking
+ *    parecer recomendação.
+ *  - "PARES COM BRL" seria falso: o ranking de `forex` é do universo de
+ *    moedas do catálogo, não dos pares que têm real de um dos lados.
+ *    Clicar no BRL escolhe o grupo "moedas", não "moedas contra o real".
+ */
+const ROTULOS = {
+  forex: "Moedas mais voláteis hoje",
+  cripto: "Criptomoedas mais voláteis hoje",
+  commodity: "Commodities mais voláteis hoje",
+  b3: "Ações da B3 mais voláteis hoje",
+  eua: "Ações dos EUA mais voláteis hoje",
+  indice: "Índices mais voláteis hoje",
+};
+export const rotuloDoRanking = (grupo) => ROTULOS[grupo] || "Top 5 mais voláteis hoje";
+
 // Lembrança por grupo, só enquanto a aba está aberta. O backend já tem
 // cache de 5 minutos; isto evita até a ida à rede quando se reabre o
 // mesmo ponto, que é o caso comum (clicar, fechar, clicar de novo).

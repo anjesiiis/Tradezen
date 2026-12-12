@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
-  buscarTopVolateis, grupoFecha, nomeDoGrupo, precoComMoeda, pregaoEhDeHoje, simboloCurto,
+  buscarTopVolateis, grupoFecha, nomeDoGrupo, precoComMoeda, pregaoEhDeHoje, rotuloDoRanking,
+  simboloCurto,
 } from "../lib/topVolateis.js";
 
 /**
@@ -37,7 +38,7 @@ export default function TopVolateis({ grupo, aoAbrirAtivo, limite = 5 }) {
   return (
     <div className="tv-bloco">
       <div className="tv-topo">
-        <span className="globo-popup-rotulo">Top 5 mais voláteis hoje</span>
+        <span className="globo-popup-rotulo">{rotuloDoRanking(grupo)}</span>
         {fechado && <span className="tv-selo" title={`Último pregão: ${pregao.slice(0, 10)}`}>Mercado fechado</span>}
       </div>
 
