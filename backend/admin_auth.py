@@ -89,6 +89,20 @@ def solicitar_magic_link(request: Request, payload: MagicLinkRequest):
                 status_code=429,
                 detail="Muitos links pedidos em pouco tempo. Aguarde alguns minutos e tente de novo.",
             )
+        # O MOTIVO REAL ia pro lixo, e isso custou tempo.
+        #
+        # A tela mostra "Não foi possível enviar o link agora", que é o que
+        # o usuário precisa ler — mas a mensagem do Supabase, que diz SE foi
+        # credencial de SMTP, remetente não verificado, provedor fora do ar
+        # ou outra coisa, não era registrada em lugar nenhum. Quem
+        # investigava via só o 502 e tinha de adivinhar.
+        #
+        # Agora ela fica no log do Render, onde quem procura acha. O email
+        # entra junto porque, sem ele, não dá pra saber de qual tentativa
+        # a linha fala quando há mais de um admin.
+        seguranca.warning(
+            "magic-link FALHOU NO ENVIO email=%s ip=%s erro=%s",
+            email, ip_do_pedido(request), str(e.message)[:300])
         raise HTTPException(status_code=502, detail="Não foi possível enviar o link agora. Tente novamente.")
 
     return RESPOSTA
