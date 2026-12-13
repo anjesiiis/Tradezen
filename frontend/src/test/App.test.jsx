@@ -13,11 +13,23 @@ describe('App', () => {
     });
     const nela = within(abertura);
     expect(nela.getByRole('heading', { name: /Vantagem operacional em\s*análise técnica\./ })).toBeInTheDocument();
-    expect(abertura.querySelector('.abm-tags')).toHaveTextContent('Análise·Gráficos·Mercado');
-    expect(nela.getByRole('button', { name: /Explorar TradeZen/ })).toBeInTheDocument();
-    // o segundo botão leva pros planos, sem passar pelo cadastro
-    expect(nela.getByRole('button', { name: 'Ver planos' })).toBeInTheDocument();
+    // O selo entrou no lugar das tags "Análise·Gráficos·Mercado": ele diz
+    // o que o produto FAZ, e não três palavras soltas.
+    expect(abertura.querySelector('.lp-selo'))
+      .toHaveTextContent('Padrões detectados por machine learning');
+    expect(abertura.querySelector('.abm-tags')).toBeNull();
+    // CTA ÚNICO. O "Ver planos" ao lado dele saiu — planos agora é item de
+    // menu, e o hero tem um caminho só.
+    expect(nela.getByRole('button', { name: /Acessar a plataforma/ })).toBeInTheDocument();
+    expect(nela.queryByRole('button', { name: /Explorar TradeZen/ })).not.toBeInTheDocument();
+    expect(abertura.querySelectorAll('.abm-cta')).toHaveLength(1);
     expect(nela.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
+    // POR TEXTO, e não por role: o jsdom aplica o CSS base mas NÃO avalia
+    // media query, então "Comece grátis" e o menu do meio ficam no
+    // display:none que só vale abaixo de 768px. Pela especificação de
+    // accessible name, nó oculto tem nome vazio — a consulta por role não
+    // acha nem com hidden:true. É limite do ambiente, não da tela.
+    expect(nela.getByText('Comece grátis')).toBeInTheDocument();
     // usa a mesma foto de fundo do celular
     expect(abertura.getAttribute('style')).toMatch(/hero-bg/);
   });
@@ -36,31 +48,31 @@ describe('App', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/login'));
   });
 
-  it('abertura desktop: CTA leva pra /mercados', async () => {
+  it('abertura desktop: sem conta, o CTA leva pro cadastro', async () => {
     const user = userEvent.setup();
     renderApp('/');
 
-    await user.click(await screen.findByRole('button', { name: /Explorar TradeZen/ }));
+    await user.click(await screen.findByRole('button', { name: /Acessar a plataforma/ }));
 
-    await waitFor(() => expect(window.location.pathname).toBe('/mercados'));
+    await waitFor(() => expect(window.location.pathname).toBe('/cadastro'));
   });
 
   it('renderiza a landing mobile com título e CTA', async () => {
     renderApp('/', { mobile: true });
 
     expect(await screen.findByRole('heading', { name: /Vantagem operacional em\s*análise técnica\./ })).toBeInTheDocument();
-    // As tags vêm separadas por <i>·</i>, então confere o texto do bloco todo
-    expect(document.querySelector('.abm-tags')).toHaveTextContent('Análise·Gráficos·Mercado');
-    expect(screen.getByRole('button', { name: /Explorar TradeZen/ })).toBeInTheDocument();
+    expect(document.querySelector('.lp-selo'))
+      .toHaveTextContent('Padrões detectados por machine learning');
+    expect(screen.getByRole('button', { name: /Acessar a plataforma/ })).toBeInTheDocument();
   });
 
-  it('landing mobile: CTA leva pra /mercados', async () => {
+  it('landing mobile: sem conta, o CTA leva pro cadastro', async () => {
     const user = userEvent.setup();
     renderApp('/', { mobile: true });
 
-    await user.click(await screen.findByRole('button', { name: /Explorar TradeZen/ }));
+    await user.click(await screen.findByRole('button', { name: /Acessar a plataforma/ }));
 
-    await waitFor(() => expect(window.location.pathname).toBe('/mercados'));
+    await waitFor(() => expect(window.location.pathname).toBe('/cadastro'));
   });
 
   it('renderiza /mercados sem crash', async () => {
@@ -82,22 +94,36 @@ describe('App', () => {
   });
 });
 
-describe('Abertura — os dois caminhos da hero', () => {
-  it('"Ver planos" leva pra página de vendas', async () => {
+describe('Abertura — os caminhos da hero', () => {
+  it('"Planos" leva pra página de vendas', async () => {
     const user = userEvent.setup();
     renderApp('/');
 
-    await user.click(await screen.findByRole('button', { name: 'Ver planos' }, { timeout: 5000 }));
+    // Por texto — ver a nota sobre media query no primeiro teste.
+    await user.click(await screen.findByText('Planos', {}, { timeout: 5000 }));
 
     await waitFor(() => expect(window.location.pathname).toBe('/pagina-de-vendas'));
   });
 
-  // explorar não pede conta: é o que a própria frase da hero promete
-  it('"Explorar TradeZen" abre o produto sem exigir login', async () => {
+  // EXPLORAR SEM CONTA. O CTA do hero virou único e manda quem não tem
+  // conta pro cadastro, mas a promessa de usar de graça é antiga — então o
+  // caminho continua, como item de menu. Este teste é o que garante que
+  // ele não suma numa próxima mexida na vitrine.
+  it('"Explorar" abre o produto sem exigir login', async () => {
     const user = userEvent.setup();
     renderApp('/');
 
-    await user.click(await screen.findByRole('button', { name: /Explorar TradeZen/ }, { timeout: 5000 }));
+    await user.click(await screen.findByText('Explorar', {}, { timeout: 5000 }));
+
+    await waitFor(() => expect(window.location.pathname).toBe('/mercados'));
+  });
+
+  it('no celular, explorar sem conta está no hambúrguer', async () => {
+    const user = userEvent.setup();
+    renderApp('/', { mobile: true });
+
+    await user.click(await screen.findByRole('button', { name: 'Abrir menu' }, { timeout: 5000 }));
+    await user.click(screen.getByRole('button', { name: 'Explorar mercados' }));
 
     await waitFor(() => expect(window.location.pathname).toBe('/mercados'));
   });
