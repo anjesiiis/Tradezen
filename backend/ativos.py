@@ -68,20 +68,48 @@ def periodo_valido(intervalo: str, periodo: str) -> str:
 
 
 ATIVOS = [
-    # ── ÍNDICES (12) ─────────────────────────────────────
+    # ── ÍNDICES (21) ─────────────────────────────────────
+    #
+    # NENHUM destes entra no `resumo` (ver DO_RESUMO logo abaixo e
+    # MERCADO_PRINCIPAL em data/fetcher.py). O resumo é buscado INTEIRO a
+    # cada aquecimento de cache, seis tickers por vez, com uma rodada de
+    # repescagem EM SEQUÊNCIA pros que falham — 73 ativos já levam dezenas
+    # de segundos, e foi assim que o backend travou (um /ativos/batch
+    # medido em 2771s). Pendurar mais 21 ali dobraria o custo de toda
+    # abertura da home, inclusive pra quem nunca abre a aba de índices.
+    #
+    # Quem serve estes é /mercado/categoria/{mercado}, buscado só quando a
+    # aba é aberta, com cache próprio.
+    #
+    # NÃO ESTÁ AQUI, e é de propósito: ^MERV (Merval, Argentina). Medido
+    # direto no Yahoo em 13/12/2026 — zero fechamentos em 5d e em 1mo, e UM
+    # único ponto em 1 ano. Não há dado, e uma linha de índice sem preço é
+    # pior que a ausência dela.
     {"ticker": "^BVSP", "nome": "Ibovespa", "simbolo": "IBOV", "mercado": "INDICE", "moeda": "BRL", "resumo": True },
     {"ticker": "^DJI", "nome": "Dow Jones", "simbolo": "DJI", "mercado": "INDICE", "moeda": "USD", "resumo": True },
-    {"ticker": "^FCHI", "nome": "CAC 40", "simbolo": "^FCHI", "mercado": "INDICE", "moeda": "EUR", "resumo": False},
+    {"ticker": "^FCHI", "nome": "CAC 40", "simbolo": "CAC", "mercado": "INDICE", "moeda": "EUR", "resumo": False},
     {"ticker": "^FTSE", "nome": "FTSE 100", "simbolo": "FTSE", "mercado": "INDICE", "moeda": "GBP", "resumo": False},
     {"ticker": "^GDAXI", "nome": "DAX", "simbolo": "DAX", "mercado": "INDICE", "moeda": "EUR", "resumo": False},
     {"ticker": "^GSPC", "nome": "S&P 500", "simbolo": "SPX", "mercado": "INDICE", "moeda": "USD", "resumo": True },
     {"ticker": "^HSI", "nome": "Hang Seng", "simbolo": "HSI", "mercado": "INDICE", "moeda": "HKD", "resumo": False},
     {"ticker": "^IXIC", "nome": "Nasdaq Composite", "simbolo": "NASDAQ", "mercado": "INDICE", "moeda": "USD", "resumo": True },
     {"ticker": "^NDX", "nome": "Nasdaq 100", "simbolo": "NDX", "mercado": "INDICE", "moeda": "USD", "resumo": True },
-    {"ticker": "^N225", "nome": "Nikkei 225", "simbolo": "NIKKEI", "mercado": "INDICE", "moeda": "JPY", "resumo": False},
+    {"ticker": "^N225", "nome": "Nikkei 225", "simbolo": "N225", "mercado": "INDICE", "moeda": "JPY", "resumo": False},
     {"ticker": "^RUT", "nome": "Russell 2000", "simbolo": "RUT", "mercado": "INDICE", "moeda": "USD", "resumo": False},
-    {"ticker": "^STOXX50E", "nome": "Euro Stoxx 50", "simbolo": "^STOXX50E", "mercado": "INDICE", "moeda": "EUR", "resumo": False},
+    {"ticker": "^STOXX50E", "nome": "Euro Stoxx 50", "simbolo": "STOXX50E", "mercado": "INDICE", "moeda": "EUR", "resumo": False},
     {"ticker": "^VIX", "nome": "VIX (volatilidade)", "simbolo": "VIX", "mercado": "INDICE", "moeda": "USD", "resumo": False},
+
+    # Ásia/Pacífico
+    {"ticker": "000001.SS", "nome": "Shanghai Composite", "simbolo": "SSEC", "mercado": "INDICE", "moeda": "CNY", "resumo": False},
+    {"ticker": "^KS11", "nome": "Kospi", "simbolo": "KOSPI", "mercado": "INDICE", "moeda": "KRW", "resumo": False},
+    {"ticker": "^BSESN", "nome": "BSE Sensex", "simbolo": "SENSEX", "mercado": "INDICE", "moeda": "INR", "resumo": False},
+    {"ticker": "^AXJO", "nome": "ASX 200", "simbolo": "AXJO", "mercado": "INDICE", "moeda": "AUD", "resumo": False},
+    # Europa
+    {"ticker": "^IBEX", "nome": "IBEX 35", "simbolo": "IBEX", "mercado": "INDICE", "moeda": "EUR", "resumo": False},
+    {"ticker": "FTSEMIB.MI", "nome": "FTSE MIB", "simbolo": "FTSEMIB", "mercado": "INDICE", "moeda": "EUR", "resumo": False},
+    # Américas
+    {"ticker": "^GSPTSE", "nome": "S&P/TSX", "simbolo": "GSPTSE", "mercado": "INDICE", "moeda": "CAD", "resumo": False},
+    {"ticker": "^MXX", "nome": "IPC México", "simbolo": "MXX", "mercado": "INDICE", "moeda": "MXN", "resumo": False},
 
     # ── AÇÕES — B3 (Brasil) (105) ─────────────────────────
     {"ticker": "ABEV3.SA", "nome": "Ambev ON", "simbolo": "ABEV3", "mercado": "B3", "moeda": "BRL", "resumo": False},

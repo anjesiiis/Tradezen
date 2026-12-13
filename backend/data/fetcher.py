@@ -8,7 +8,7 @@ v1.1 — Paralelismo com ThreadPoolExecutor + cache interno
 import math
 import yfinance as yf
 
-from ativos import DO_RESUMO, periodo_valido, por_ticker
+from ativos import ATIVOS, DO_RESUMO, periodo_valido, por_ticker
 import requests
 import pandas as pd
 import time
@@ -248,6 +248,28 @@ def _refinar_ultima_vela(ticker, candles, intervalo):
         return candles
 
 
+def _arredondar_preco(v):
+    """Arredonda preço sem APAGAR o que é pequeno demais.
+
+    Era `round(v, 4)` fixo. Parece inofensivo, e não é: o Shiba Inu custa
+    0,00000327 dólar, e round(3.27e-06, 4) == 0.0. Zero não passa no
+    _numero_valido (que exige > 0), então TODO candle do SHIB era
+    descartado e o ativo sumia do app inteiro como "não encontrado" —
+    medido, 0 candles de 31 que o Yahoo devolveu.
+
+    Quatro casas servem pra real, dólar e euro. Abaixo de 0,01 a conta
+    passa a ser por DÍGITOS SIGNIFICATIVOS: mantém 6 deles, que é mais do
+    que qualquer tela mostra e o bastante pra variação percentual fechar.
+    """
+    v = float(v)
+    if not math.isfinite(v):
+        return v
+    if abs(v) >= 0.01 or v == 0:
+        return round(v, 4)
+    casas = 6 - int(math.floor(math.log10(abs(v)))) - 1
+    return round(v, min(casas, 18))
+
+
 def _linha_para_candle(idx, row):
     """Uma linha do pandas vira um candle nosso.
 
@@ -258,10 +280,10 @@ def _linha_para_candle(idx, row):
     return {
         "timestamp": int(idx.timestamp() * 1000) if hasattr(idx, "timestamp") else 0,
         "data": idx.strftime("%Y-%m-%d %H:%M") if hasattr(idx, "strftime") else str(idx),
-        "abertura": round(float(row["Open"]), 4),
-        "maxima": round(float(row["High"]), 4),
-        "minima": round(float(row["Low"]), 4),
-        "fechamento": round(float(row["Close"]), 4),
+        "abertura": _arredondar_preco(row["Open"]),
+        "maxima": _arredondar_preco(row["High"]),
+        "minima": _arredondar_preco(row["Low"]),
+        "fechamento": _arredondar_preco(row["Close"]),
         "volume": int(float(row.get("Volume", 0) or 0)),
         "fonte": "yahoo",
     }
@@ -522,6 +544,45 @@ def _processar_resumo_ativo(ativo):
     except Exception as e:
         print(f"[Resumo] Erro {ativo['ticker']}: {e}")
         return None
+
+
+def buscar_resumo_de_mercado(mercado: str):
+    """
+    O resumo de UMA categoria do catálogo (INDICE, COMMODITY, CRIPTO...).
+
+    Serve a rota /mercado/categoria/{mercado}, que as abas da home chamam
+    sob demanda. Ao contrário do MERCADO_PRINCIPAL, aqui entram TODOS os
+    ativos da categoria, com `resumo` ligado ou não: é exatamente por isso
+    que a rota existe — pra a aba mostrar os 21 índices do catálogo sem
+    pendurar os 21 na lista que é buscada a cada aquecimento.
+
+    Mesma mecânica do buscar_resumo_mercado: 6 de cada vez, e uma rodada
+    de repescagem em sequência pros que falharem. Devolve na ordem do
+    catálogo (alfabética por ticker), que o frontend reordena.
+    """
+    alvo = str(mercado).upper()
+    lista = [a for a in ATIVOS if a["mercado"].upper() == alvo]
+    if not lista:
+        return []
+
+    mapa = {id(a): None for a in lista}
+    with ThreadPoolExecutor(max_workers=6) as executor:
+        futuros = {executor.submit(_processar_resumo_ativo, a): a for a in lista}
+        for futuro in as_completed(futuros):
+            dados = futuro.result()
+            if dados is not None:
+                mapa[id(futuros[futuro])] = dados
+
+    faltando = [a for a in lista if mapa[id(a)] is None]
+    for ativo in faltando:
+        dados = _processar_resumo_ativo(ativo)
+        if dados is not None:
+            mapa[id(ativo)] = dados
+    if faltando:
+        ainda_sem = sum(1 for a in faltando if mapa[id(a)] is None)
+        print(f"[Resumo/{alvo}] {len(faltando)} falharam na 1a rodada, {ainda_sem} sem dados")
+
+    return [mapa[id(a)] for a in lista if mapa[id(a)] is not None]
 
 
 def buscar_resumo_mercado():

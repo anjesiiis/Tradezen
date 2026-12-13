@@ -69,6 +69,13 @@ export const BANDEIRAS = {
       <circle cx="13.9" cy="10.8" r="1.1" fill="#FFDE00"/>
     </>
   ),
+  "França": (
+    <>
+      <rect width="8" height="24" fill="#0055A4"/>
+      <rect x="8" width="8" height="24" fill="#fff"/>
+      <rect x="16" width="8" height="24" fill="#EF4135"/>
+    </>
+  ),
   "Zona do Euro": (
     <>
       <rect width="24" height="24" fill="#003399"/>

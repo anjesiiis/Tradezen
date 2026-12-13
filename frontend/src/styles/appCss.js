@@ -182,7 +182,23 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .lpop-aba{background:none;border:none;border-bottom:2px solid transparent;color:var(--text2);font:inherit;font-size:12.5px;font-weight:600;padding:8px 12px 10px;cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s}
 .lpop-aba:hover{color:var(--text)}
 .lpop-aba.ativa{color:var(--accent);border-bottom-color:var(--accent)}
-.lpop-rolagem{flex:1;overflow-y:auto;min-height:0}
+.lpop-rolagem{flex:1;overflow-y:auto;min-height:0;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
+/* Barra de rolagem no tema escuro. A do sistema aparecia clara por cima
+   do card e cortava a borda direita da tabela. */
+.lpop-rolagem::-webkit-scrollbar{width:8px}
+.lpop-rolagem::-webkit-scrollbar-track{background:transparent}
+.lpop-rolagem::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px}
+.lpop-rolagem::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.26)}
+:root[data-theme="light"] .lpop-rolagem{scrollbar-color:rgba(0,0,0,.18) transparent}
+:root[data-theme="light"] .lpop-rolagem::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18)}
+/* Cabeçalho clicável. O <th> continua sendo th (semântica da tabela) e o
+   botão por dentro é o que recebe o clique e o foco do teclado. */
+.lpop-th-ord{padding:0}
+.lpop-th-botao{width:100%;background:none;border:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:inherit;padding:10px 12px;cursor:pointer;display:flex;align-items:center;gap:4px}
+.lpop-num.lpop-th-ord .lpop-th-botao{justify-content:flex-end}
+.lpop-th-botao:hover{color:var(--text)}
+.lpop-th-ord.ativa .lpop-th-botao{color:var(--accent)}
+.lpop-seta{font-size:8px;line-height:1}
 .lpop-tabela{width:100%;border-collapse:collapse;text-align:left}
 .lpop-tabela th{position:sticky;top:0;z-index:1;background:var(--card);font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text3);padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
 .lpop-tabela td{padding:9px 12px;border-bottom:1px solid var(--border);font-size:13px;color:var(--text)}

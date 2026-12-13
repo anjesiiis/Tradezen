@@ -52,7 +52,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from ativos import ATIVOS, por_ticker
-from data.fetcher import _eh_cripto, buscar_candles, buscar_candles_em_lote, buscar_pagina_cripto, buscar_resumo_mercado, buscar_ativo_info, limpar_cache_fetcher
+from data.fetcher import _eh_cripto, buscar_candles, buscar_candles_em_lote, buscar_pagina_cripto, buscar_resumo_de_mercado, buscar_resumo_mercado, buscar_ativo_info, limpar_cache_fetcher
 from patterns.classicos import detectar_padroes_classicos
 from patterns.consolidacao import detectar_consolidacoes
 from patterns.reversao import detectar_reversoes
@@ -379,6 +379,89 @@ def resumo_mercado(request: Request):
             print(f"[resumo] primeira montagem falhou: {e}")
         finally:
             _lock_resumo.release()
+
+    return {"status": "ok", "dados": [], "cache": False, "aquecendo": True}
+
+
+# Locks por categoria, pelo mesmo motivo do _lock_resumo: duas pessoas
+# abrindo a aba de índices ao mesmo tempo não podem virar duas buscas no
+# Yahoo. O dicionário é criado uma vez; o lock de cada categoria nasce na
+# primeira vez que ela é pedida.
+_locks_categoria: dict[str, threading.Lock] = {}
+_lock_dos_locks = threading.Lock()
+
+
+def _lock_da_categoria(mercado: str) -> threading.Lock:
+    with _lock_dos_locks:
+        if mercado not in _locks_categoria:
+            _locks_categoria[mercado] = threading.Lock()
+        return _locks_categoria[mercado]
+
+
+# Categorias que esta rota serve. Lista fechada de propósito: sem ela,
+# "mercado" viraria texto livre vindo do navegador e qualquer chamada
+# montaria uma busca no Yahoo com o que viesse. NYSE e NASDAQ ficam de
+# fora porque nenhum dos 81 papéis americanos tem dado de resumo hoje — a
+# aba de ações já é servida pelo /mercado.
+CATEGORIAS_DO_MERCADO = ("INDICE", "COMMODITY", "CRIPTO", "FOREX", "B3")
+
+
+@app.get("/mercado/categoria/{mercado}")
+@limiter.limit("30/minute")
+def resumo_de_categoria(request: Request, mercado: str):
+    """
+    O mesmo resumo do /mercado, mas de UMA categoria só, buscado sob
+    demanda.
+
+    POR QUE ESTA ROTA EXISTE EM VEZ DE SÓ LIGAR O `resumo` NO CATÁLOGO
+    ===============================================================
+    O /mercado monta a lista INTEIRA (hoje 73 ativos) a cada aquecimento
+    de cache, de 6 em 6, com uma rodada de repescagem em SEQUÊNCIA pros
+    que falharem. Esse caminho já derrubou o servidor uma vez: bastava o
+    cache vazio depois da hibernação do Render pra uma requisição segurar
+    uma thread por minutos, e 40 delas esgotarem o pool (ver o comentário
+    longo no /mercado acima).
+
+    O catálogo tem 21 índices, 21 commodities e 29 criptos. Marcar todos
+    como `resumo` levaria a lista de 73 pra ~130 e dobraria o custo de
+    TODA abertura da home — inclusive pra quem nunca abre essas abas.
+
+    Aqui a busca é por categoria, só quando a aba é aberta, com cache
+    próprio de 5 minutos. A aba de índices custa 21 tickers uma vez a cada
+    5 minutos, e zero pra quem não clica nela.
+
+    A resposta tem o MESMO formato do /mercado, incluindo o
+    `{"aquecendo": True}` com lista vazia — o frontend já sabe tratá-lo.
+    """
+    alvo = mercado.upper()
+    if alvo not in CATEGORIAS_DO_MERCADO:
+        raise HTTPException(status_code=404, detail="Categoria desconhecida.")
+
+    chave = f"resumo_categoria:{alvo}"
+    em_cache = cache_get(chave, TTL_CURTO)
+    if em_cache is not None:
+        return {"status": "ok", "dados": em_cache, "cache": True}
+
+    # Vencido mas existente: devolve o antigo na hora, igual ao /mercado.
+    # Preço de alguns minutos atrás é melhor que uma tabela vazia.
+    vencido = _cache.get(chave)
+    if vencido and vencido[1]:
+        return {"status": "ok", "dados": vencido[1], "cache": True, "vencido": True}
+
+    # `blocking=False`: se já há alguém montando esta categoria, esta
+    # requisição responde "aquecendo" e sai, em vez de entrar na fila do
+    # lock e segurar uma thread do pool.
+    lock = _lock_da_categoria(alvo)
+    if lock.acquire(blocking=False):
+        try:
+            dados = buscar_resumo_de_mercado(alvo)
+            if dados:
+                cache_set(chave, dados)
+                return {"status": "ok", "dados": dados, "cache": False}
+        except Exception as e:
+            print(f"[resumo/{alvo}] montagem falhou: {e}")
+        finally:
+            lock.release()
 
     return {"status": "ok", "dados": [], "cache": False, "aquecendo": True}
 

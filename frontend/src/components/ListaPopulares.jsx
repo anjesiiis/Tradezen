@@ -1,6 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { IconeAtivo } from "./IconeAtivo.jsx";
 import { fmtP } from "../lib/mercado.js";
+import { buscarCategoria, juntarPorTicker } from "../lib/categoriasDaLista.js";
+import { COLUNAS_ORDENAVEIS, ordenar } from "../lib/ordenarLista.js";
 
 /**
  * TRADEZEN — LISTA DE ATIVOS DA HOME
@@ -28,12 +30,29 @@ const POPULARES = [
   "^NDX",       // Nasdaq 100
 ];
 
+// `categoria` é o que a aba pede ao /mercado/categoria/{...} quando é
+// aberta. Sem ela, a aba mostra só o que veio no /mercado — é o caso de
+// "Ações", que tem 37 papéis no resumo e cobre três mercados.
 const ABAS = [
-  { id: "acoes",       rotulo: "Ações",         mercados: ["B3", "NYSE", "NASDAQ"] },
-  { id: "popular",     rotulo: "Popular",       mercados: null },
-  { id: "indices",     rotulo: "Índices",       mercados: ["INDICE"] },
-  { id: "commodities", rotulo: "Commodities",   mercados: ["COMMODITY"] },
-  { id: "cripto",      rotulo: "Criptomoedas",  mercados: ["CRIPTO"] },
+  { id: "acoes",       rotulo: "Ações",         mercados: ["B3", "NYSE", "NASDAQ"], categoria: null },
+  { id: "popular",     rotulo: "Popular",       mercados: null,                     categoria: null },
+  { id: "indices",     rotulo: "Índices",       mercados: ["INDICE"],               categoria: "INDICE" },
+  { id: "commodities", rotulo: "Commodities",   mercados: ["COMMODITY"],            categoria: "COMMODITY" },
+  { id: "cripto",      rotulo: "Criptomoedas",  mercados: ["CRIPTO"],               categoria: "CRIPTO" },
+];
+
+// As colunas que dá pra ordenar clicando. "Subjacente" e "Atualizado"
+// ficam de fora: a primeira repete a ordem de Nome, e a segunda é a mesma
+// data pra quase todo ativo (o resumo é diário), então ordenar por ela
+// embaralharia a tabela sem responder pergunta nenhuma.
+const CABECALHOS = [
+  { id: "nome",       rotulo: "Nome",       classe: "lpop-col-nome" },
+  { id: null,         rotulo: "Subjacente", classe: "lpop-esconde" },
+  { id: "ultimo",     rotulo: "Último",     classe: "lpop-num" },
+  { id: "variacao",   rotulo: "Variação",   classe: "lpop-num lpop-esconde" },
+  { id: "pct",        rotulo: "Var. %",     classe: "lpop-num" },
+  { id: "volume",     rotulo: "Vol.",       classe: "lpop-num lpop-esconde" },
+  { id: null,         rotulo: "Atualizado", classe: "lpop-num lpop-esconde" },
 ];
 
 /**
@@ -78,23 +97,61 @@ export function ListaPopulares({ mercado = [], abrirAtivo }) {
   // selecionada no dia em que alguém reordenasse — que é exatamente o que
   // acabou de acontecer quando Ações passou pra frente.
   const [aba, setAba] = useState(ABAS[0].id);
+  // { campo, desc } — null enquanto ninguém clicou num cabeçalho.
+  const [ordem, setOrdem] = useState(null);
+  // O que veio das rotas por categoria, acumulado por mercado.
+  const [porCategoria, setPorCategoria] = useState({});
+  const [buscando, setBuscando] = useState(false);
+
+  const abaAtual = ABAS.find((a) => a.id === aba);
+
+  // A categoria da aba é buscada quando a aba É ABERTA, não no carregamento
+  // da home — ver lib/categoriasDaLista.js pra o porquê.
+  useEffect(() => {
+    const categoria = abaAtual?.categoria;
+    if (!categoria || porCategoria[categoria]) return undefined;
+    let vivo = true;
+    setBuscando(true);
+    buscarCategoria(categoria)
+      .then((dados) => { if (vivo && dados.length) setPorCategoria((a) => ({ ...a, [categoria]: dados })); })
+      .catch(() => {})
+      .finally(() => { if (vivo) setBuscando(false); });
+    return () => { vivo = false; };
+  }, [abaAtual?.categoria, porCategoria]);
+
+  // Trocar de aba zera a ordenação: "maior volume" na aba de cripto não
+  // quer dizer o mesmo que na de índices, e carregar a escolha de uma pra
+  // outra faria a tabela abrir ordenada por um critério que a pessoa
+  // escolheu pra outra lista.
+  const trocarAba = (id) => { setAba(id); setOrdem(null); };
+
+  const aoClicarCabecalho = (id) => {
+    if (!id) return;
+    const campo = COLUNAS_ORDENAVEIS[id];
+    setOrdem((antes) => {
+      // Mesma coluna: inverte. Terceiro clique volta pra ordem padrão da
+      // aba — sem essa saída, não há como desfazer uma ordenação.
+      if (antes?.campo !== campo) return { campo, desc: true };
+      if (antes.desc) return { campo, desc: false };
+      return null;
+    });
+  };
 
   const lista = useMemo(() => {
     if (aba === "popular") {
       // Curadoria: a ordem é a de POPULARES, e ativo que o resumo não
       // trouxe hoje (falha momentânea do Yahoo) só não aparece — melhor
-      // uma linha a menos que uma linha vazia.
+      // uma linha a menos que uma linha vazia. NÃO entra na ordenação por
+      // coluna: a graça da aba é justamente a ordem escolhida à mão.
       const porTicker = new Map(mercado.map((a) => [a.ticker, a]));
       return POPULARES.map((t) => porTicker.get(t)).filter(Boolean);
     }
-    const alvo = ABAS.find((a) => a.id === aba)?.mercados;
+    const alvo = abaAtual?.mercados;
     if (!alvo) return mercado;
-    return mercado
-      .filter((a) => alvo.includes(a.mercado))
-      // Dentro de uma categoria, quem mais se mexeu hoje primeiro: é a
-      // pergunta de quem está procurando o que olhar.
-      .sort((a, b) => Math.abs(b.variacao_pct || 0) - Math.abs(a.variacao_pct || 0));
-  }, [aba, mercado]);
+    const juntos = juntarPorTicker(mercado, porCategoria[abaAtual.categoria]);
+    const daAba = juntos.filter((a) => alvo.includes(a.mercado));
+    return ordenar(daAba, ordem?.campo, ordem?.desc ?? true);
+  }, [aba, abaAtual, mercado, porCategoria, ordem]);
 
   return (
     <div className="card lpop">
@@ -105,7 +162,7 @@ export function ListaPopulares({ mercado = [], abrirAtivo }) {
             role="tab"
             aria-selected={aba === a.id}
             className={`lpop-aba ${aba === a.id ? "ativa" : ""}`}
-            onClick={() => setAba(a.id)}
+            onClick={() => trocarAba(a.id)}
           >
             {a.rotulo}
           </button>
@@ -116,18 +173,45 @@ export function ListaPopulares({ mercado = [], abrirAtivo }) {
         <table className="lpop-tabela">
           <thead>
             <tr>
-              <th className="lpop-col-nome">Nome</th>
-              <th className="lpop-esconde">Subjacente</th>
-              <th className="lpop-num">Último</th>
-              <th className="lpop-num lpop-esconde">Variação</th>
-              <th className="lpop-num">Var. %</th>
-              <th className="lpop-num lpop-esconde">Vol.</th>
-              <th className="lpop-num lpop-esconde">Atualizado</th>
+              {CABECALHOS.map(({ id, rotulo, classe }) => {
+                const campo = id && COLUNAS_ORDENAVEIS[id];
+                const ativa = campo && ordem?.campo === campo;
+                // A aba "Popular" é curadoria: a ordem é o conteúdo dela,
+                // então ali os cabeçalhos não ordenam.
+                const ordenavel = Boolean(campo) && aba !== "popular";
+                return (
+                  <th
+                    key={rotulo}
+                    className={`${classe}${ordenavel ? " lpop-th-ord" : ""}${ativa ? " ativa" : ""}`}
+                    aria-sort={ativa ? (ordem.desc ? "descending" : "ascending") : undefined}
+                  >
+                    {ordenavel ? (
+                      <button type="button" className="lpop-th-botao" onClick={() => aoClicarCabecalho(id)}>
+                        {rotulo}
+                        <span className="lpop-seta" aria-hidden="true">
+                          {ativa ? (ordem.desc ? "▼" : "▲") : ""}
+                        </span>
+                      </button>
+                    ) : rotulo}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
             {lista.length === 0 && (
-              <tr><td colSpan={7} className="lpop-vazio">Carregando cotações…</td></tr>
+              <tr>
+                <td colSpan={CABECALHOS.length} className="lpop-vazio">
+                  {/* `mercado` vazio = o /mercado da home ainda não chegou,
+                      e aí TODA aba está carregando, inclusive as que não
+                      buscam categoria. Dizer "nenhuma cotação" nesse
+                      instante seria afirmar que não há dado quando o que
+                      houve foi que ele ainda não chegou. */}
+                  {buscando || mercado.length === 0
+                    ? "Carregando cotações…"
+                    : "Nenhuma cotação disponível agora."}
+                </td>
+              </tr>
             )}
             {lista.map((a) => {
               const sobe = (a.variacao_pct || 0) >= 0;
@@ -164,5 +248,5 @@ export function ListaPopulares({ mercado = [], abrirAtivo }) {
   );
 }
 
-export { POPULARES, ABAS, formatarVolume, formatarVariacao, COLUNAS_MOBILE };
+export { POPULARES, ABAS, CABECALHOS, formatarVolume, formatarVariacao, COLUNAS_MOBILE };
 export default ListaPopulares;

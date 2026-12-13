@@ -20,6 +20,13 @@ vi.mock('../components/GlobeD3.jsx', () => ({
 
 const candles = (ontem, hoje) => [{ fechamento: ontem }, { fechamento: hoje }];
 
+// Quantas bolsas ficam SEM cotação: as que o batch mockado não devolveu.
+// Contado da lista, nunca cravado — a lista cresce (Paris entrou depois
+// das seis originais) e um número à mão vira falso negativo no dia em que
+// alguém acrescenta uma praça.
+const COM_COTACAO = ['^BVSP', '^GSPC'];
+const SEM_COTACAO = MERCADOS_GLOBAIS.filter((m) => !COM_COTACAO.includes(m.indice)).length;
+
 function respostaDoBatch() {
   return {
     status: 'ok',
@@ -36,7 +43,7 @@ function montar() {
 }
 
 describe('Mercados Globais', () => {
-  it('lista as seis bolsas com cidade, país e índice', async () => {
+  it('lista todas as bolsas com cidade, país e índice', async () => {
     montar();
 
     for (const m of MERCADOS_GLOBAIS) {
@@ -56,8 +63,8 @@ describe('Mercados Globais', () => {
   it('sem dado para o índice, mostra traço em vez de número inventado', async () => {
     montar();
 
-    // só B3 e NYSE vieram no batch; as outras quatro ficam sem cotação
-    await waitFor(() => expect(screen.getAllByText('—')).toHaveLength(4));
+    // só B3 e NYSE vieram no batch; as demais ficam sem cotação
+    await waitFor(() => expect(screen.getAllByText('—')).toHaveLength(SEM_COTACAO));
   });
 
   it('"Ver mais" leva para o gráfico do índice', async () => {
@@ -109,7 +116,8 @@ describe('Mercados Globais', () => {
     render(<MemoryRouter><MercadosGlobais /></MemoryRouter>);
 
     expect(screen.getByText('B3')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByText('—')).toHaveLength(6));
+    // Sem rede, NENHUMA tem cotação — de novo contado da lista.
+    await waitFor(() => expect(screen.getAllByText('—')).toHaveLength(MERCADOS_GLOBAIS.length));
   });
 });
 

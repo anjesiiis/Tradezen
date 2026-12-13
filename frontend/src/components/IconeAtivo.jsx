@@ -89,6 +89,27 @@ const ICONE_ATIVO_INFO = {
   "^NDX":  { tipo:"bandeira", pais:"us", cor:"#3C3B6E" },
   "^IXIC": { tipo:"bandeira", pais:"us", cor:"#3C3B6E" },
   "^DJI":  { tipo:"bandeira", pais:"us", cor:"#3C3B6E" },
+  "^RUT":  { tipo:"bandeira", pais:"us", cor:"#3C3B6E" },
+  // VIX é índice da CBOE sobre o S&P 500 — a praça é americana, mesmo o
+  // número não sendo preço de nada.
+  "^VIX":  { tipo:"bandeira", pais:"us", cor:"#3C3B6E" },
+  // Ásia/Pacífico
+  "^N225":     { tipo:"bandeira", pais:"jp", cor:"#BC002D" },
+  "^HSI":      { tipo:"bandeira", pais:"hk", cor:"#DE2910" },
+  "000001.SS": { tipo:"bandeira", pais:"cn", cor:"#DE2910" },
+  "^KS11":     { tipo:"bandeira", pais:"kr", cor:"#CD2E3A" },
+  "^BSESN":    { tipo:"bandeira", pais:"in", cor:"#FF9933" },
+  "^AXJO":     { tipo:"bandeira", pais:"au", cor:"#00247D" },
+  // Europa
+  "^FTSE":     { tipo:"bandeira", pais:"gb", cor:"#00247D" },
+  "^GDAXI":    { tipo:"bandeira", pais:"de", cor:"#DD0000" },
+  "^FCHI":     { tipo:"bandeira", pais:"fr", cor:"#0055A4" },
+  "^IBEX":     { tipo:"bandeira", pais:"es", cor:"#AA151B" },
+  "FTSEMIB.MI":{ tipo:"bandeira", pais:"it", cor:"#008C45" },
+  "^STOXX50E": { tipo:"bandeira", pais:"eu", cor:"#003399" },
+  // Américas
+  "^GSPTSE":   { tipo:"bandeira", pais:"ca", cor:"#D80621" },
+  "^MXX":      { tipo:"bandeira", pais:"mx", cor:"#006847" },
 
   // FOREX — sem logo de empresa, símbolo da moeda dentro do círculo.
   // As COMMODITIES saíram daqui: viraram desenho, em lib/iconesCommodities.jsx.
@@ -143,6 +164,124 @@ const BANDEIRAS = {
         <rect key={i} y={i*2.46} width="32" height="2.46" fill="#B22234"/>
       ))}
       <rect width="14" height="17.2" fill="#3C3B6E"/>
+    </>
+  ),
+  jp: (
+    <>
+      <rect width="32" height="32" fill="#fff"/>
+      <circle cx="16" cy="16" r="8.6" fill="#BC002D"/>
+    </>
+  ),
+  // Hong Kong: a bauínia de cinco pétalas vira cinco pontos à 26px — a
+  // flor desenhada de verdade some. O que se reconhece é o vermelho com
+  // a figura branca no centro.
+  hk: (
+    <>
+      <rect width="32" height="32" fill="#DE2910"/>
+      {[0,1,2,3,4].map(i => {
+        const ang = (i / 5) * Math.PI * 2 - Math.PI / 2;
+        return <circle key={i} cx={16 + Math.cos(ang) * 6.4} cy={16 + Math.sin(ang) * 6.4} r="2.5" fill="#fff"/>;
+      })}
+    </>
+  ),
+  cn: (
+    <>
+      <rect width="32" height="32" fill="#DE2910"/>
+      <circle cx="10" cy="11" r="4" fill="#FFDE00"/>
+      <circle cx="18.5" cy="6.5" r="1.6" fill="#FFDE00"/>
+      <circle cx="22" cy="11" r="1.6" fill="#FFDE00"/>
+      <circle cx="22" cy="16.5" r="1.6" fill="#FFDE00"/>
+      <circle cx="18.5" cy="20.5" r="1.6" fill="#FFDE00"/>
+    </>
+  ),
+  kr: (
+    <>
+      <rect width="32" height="32" fill="#fff"/>
+      <path d="M16 8.2a7.8 7.8 0 0 1 0 15.6 3.9 3.9 0 0 1 0-7.8 3.9 3.9 0 0 0 0-7.8Z" fill="#CD2E3A"/>
+      <path d="M16 8.2a3.9 3.9 0 0 1 0 7.8 3.9 3.9 0 0 0 0 7.8 7.8 7.8 0 0 1 0-15.6Z" fill="#0047A0"/>
+    </>
+  ),
+  in: (
+    <>
+      <rect width="32" height="32" fill="#fff"/>
+      <rect width="32" height="10.67" fill="#FF9933"/>
+      <rect y="21.33" width="32" height="10.67" fill="#138808"/>
+      <circle cx="16" cy="16" r="3.4" fill="none" stroke="#000080" strokeWidth="1.3"/>
+    </>
+  ),
+  au: (
+    <>
+      <rect width="32" height="32" fill="#00247D"/>
+      <g stroke="#fff" strokeWidth="2.6"><path d="M0 0 14 9M14 0 0 9"/></g>
+      <g stroke="#CF142B" strokeWidth="1.1"><path d="M0 0 14 9M14 0 0 9"/></g>
+      <path d="M7 1.2v6.6M1 4.5h12" stroke="#fff" strokeWidth="3.4"/>
+      <path d="M7 1.2v6.6M1 4.5h12" stroke="#CF142B" strokeWidth="1.5"/>
+      <circle cx="9" cy="23" r="2.4" fill="#fff"/>
+      <circle cx="21" cy="12" r="1.5" fill="#fff"/>
+      <circle cx="25" cy="19" r="1.5" fill="#fff"/>
+      <circle cx="20" cy="25" r="1.5" fill="#fff"/>
+    </>
+  ),
+  gb: (
+    <>
+      <rect width="32" height="32" fill="#00247D"/>
+      <path d="M0 0 32 32M32 0 0 32" stroke="#fff" strokeWidth="6.4"/>
+      <path d="M0 0 32 32M32 0 0 32" stroke="#CF142B" strokeWidth="3"/>
+      <path d="M16 0v32M0 16h32" stroke="#fff" strokeWidth="10.6"/>
+      <path d="M16 0v32M0 16h32" stroke="#CF142B" strokeWidth="6.4"/>
+    </>
+  ),
+  de: (
+    <>
+      <rect width="32" height="10.67" fill="#000"/>
+      <rect y="10.67" width="32" height="10.67" fill="#DD0000"/>
+      <rect y="21.33" width="32" height="10.67" fill="#FFCE00"/>
+    </>
+  ),
+  fr: (
+    <>
+      <rect width="10.67" height="32" fill="#0055A4"/>
+      <rect x="10.67" width="10.67" height="32" fill="#fff"/>
+      <rect x="21.33" width="10.67" height="32" fill="#EF4135"/>
+    </>
+  ),
+  es: (
+    <>
+      <rect width="32" height="32" fill="#AA151B"/>
+      <rect y="8" width="32" height="16" fill="#F1BF00"/>
+    </>
+  ),
+  it: (
+    <>
+      <rect width="10.67" height="32" fill="#008C45"/>
+      <rect x="10.67" width="10.67" height="32" fill="#F4F5F0"/>
+      <rect x="21.33" width="10.67" height="32" fill="#CD212A"/>
+    </>
+  ),
+  eu: (
+    <>
+      <rect width="32" height="32" fill="#003399"/>
+      {Array.from({ length: 12 }, (_, i) => {
+        const ang = (i / 12) * Math.PI * 2 - Math.PI / 2;
+        return <circle key={i} cx={16 + Math.cos(ang) * 9} cy={16 + Math.sin(ang) * 9} r="1.5" fill="#FFCC00"/>;
+      })}
+    </>
+  ),
+  ca: (
+    <>
+      <rect width="32" height="32" fill="#fff"/>
+      <rect width="8" height="32" fill="#D80621"/>
+      <rect x="24" width="8" height="32" fill="#D80621"/>
+      {/* Folha simplificada: a de verdade tem 11 pontas e vira borrão a 26px */}
+      <path d="M16 7.5l2.2 5 4-1.4-1.6 4.3 3.4 1.4-3.4 2.6 1 2.2-4.2-.7.3 4.6h-3.4l.3-4.6-4.2.7 1-2.2L8 18.8l3.4-2.6-1.6-4.3 4 1.4Z" fill="#D80621"/>
+    </>
+  ),
+  mx: (
+    <>
+      <rect width="10.67" height="32" fill="#006847"/>
+      <rect x="10.67" width="10.67" height="32" fill="#fff"/>
+      <rect x="21.33" width="10.67" height="32" fill="#CE1126"/>
+      <circle cx="16" cy="16" r="3.2" fill="none" stroke="#8C6239" strokeWidth="1.2"/>
     </>
   ),
 };
