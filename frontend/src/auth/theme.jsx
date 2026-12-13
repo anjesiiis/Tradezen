@@ -64,7 +64,10 @@ html,body,#root{height:100%;width:100%;margin:0;max-width:none!important;border-
 /* Conferência das duas senhas. Fica SEMPRE na árvore (ver Cadastro.jsx),
    então sem texto ele não pode ocupar altura — senão o formulário daria um
    pulo a cada tecla. :empty resolve sem JS. */
-.senha-confere{margin:6px 0 0;font-size:11.5px;font-weight:700;color:var(--up);min-height:14px}
+/* 14px a pedido — maior que os 11.5px dos outros avisos do formulário.
+   O alinhamento é flex pra o símbolo e o texto ficarem na mesma linha de
+   base; com display:block o ✓ subia um fio em relação à frase. */
+.senha-confere{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:14px;font-weight:700;color:var(--up);min-height:17px}
 .senha-confere:empty{min-height:0;margin:0}
 .senha-confere.erro{color:var(--down)}
 .senha-criterios li span{width:11px;text-align:center;flex-shrink:0}

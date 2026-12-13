@@ -34,22 +34,58 @@ describe('Cadastro — confirmar senha', () => {
     await user.type(senha(), FORTE);
     await user.type(confirmar(), 'Abc12345');
 
-    const aviso = screen.getByText('As senhas não coincidem');
+    const aviso = document.querySelector('.senha-confere');
+    expect(aviso.textContent).toBe('✗ As senhas não coincidem');
     expect(aviso).toHaveClass('senha-confere', 'erro');
     expect(confirmar()).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('quando batem, troca o aviso por um ✓ e tira o aria-invalid', async () => {
+  it('quando batem, diz "Senhas confirmadas" e tira o aria-invalid', async () => {
     const user = userEvent.setup();
     await abrir();
 
     await user.type(senha(), FORTE);
     await user.type(confirmar(), FORTE);
 
-    expect(screen.queryByText('As senhas não coincidem')).not.toBeInTheDocument();
-    expect(document.querySelector('.senha-confere').textContent).toBe('✓');
-    expect(document.querySelector('.senha-confere')).not.toHaveClass('erro');
+    const aviso = document.querySelector('.senha-confere');
+    expect(aviso.textContent).toBe('✓ Senhas confirmadas');
+    expect(aviso).not.toHaveClass('erro');
+    expect(screen.queryByText(/não coincidem/)).not.toBeInTheDocument();
     expect(confirmar()).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('o símbolo não é lido pelo leitor de tela; a frase é', async () => {
+    const user = userEvent.setup();
+    await abrir();
+    await user.type(senha(), FORTE);
+    await user.type(confirmar(), FORTE);
+
+    // Sem aria-hidden no símbolo, o leitor diria "marca de seleção Senhas
+    // confirmadas" — ruído antes da informação.
+    const simbolo = document.querySelector('.senha-confere span');
+    expect(simbolo).toHaveAttribute('aria-hidden', 'true');
+    expect(simbolo.textContent).toBe('✓');
+  });
+
+  it('o aviso some assim que a correspondência é quebrada', async () => {
+    const user = userEvent.setup();
+    await abrir();
+    await user.type(senha(), FORTE);
+    await user.type(confirmar(), FORTE);
+    expect(document.querySelector('.senha-confere').textContent).toBe('✓ Senhas confirmadas');
+
+    await user.type(confirmar(), 'x');
+
+    expect(document.querySelector('.senha-confere').textContent).toBe('✗ As senhas não coincidem');
+  });
+
+  it('com um dos campos vazio não aparece aviso nenhum', async () => {
+    const user = userEvent.setup();
+    await abrir();
+
+    await user.type(confirmar(), FORTE);   // confirmação preenchida, senha não
+
+    expect(document.querySelector('.senha-confere').textContent).toBe('');
   });
 
   it('campo de confirmação vazio NÃO é tratado como divergência', async () => {
@@ -116,6 +152,19 @@ describe('a trava contra o Enter', () => {
   it('a condição do botão é UMA só, usada nos dois lugares', () => {
     expect(fonte).toMatch(/const podeEnviar = forca\.forte && confere;/);
     expect(fonte).toMatch(/disabled=\{status === "sending" \|\| !podeEnviar\}/);
+  });
+
+  it('o aviso tem 14px e alinha símbolo com texto na mesma linha', () => {
+    const tema = ler('src/auth/theme.jsx');
+    const regra = tema.slice(tema.indexOf('.senha-confere{'), tema.indexOf('}', tema.indexOf('.senha-confere{')));
+    expect(regra).toMatch(/font-size:14px/);
+    // Sem o flex, o símbolo subia um fio em relação à frase.
+    expect(regra).toMatch(/display:flex/);
+    expect(regra).toMatch(/align-items:center/);
+    // Verde e vermelho do design system, não os hex do pedido.
+    expect(regra).toMatch(/color:var\(--up\)/);
+    expect(tema).toMatch(/\.senha-confere\.erro\{color:var\(--down\)\}/);
+    expect(tema).not.toMatch(/:\s*#(10b981|ef4444)/i);
   });
 
   it('o que o pedido mandou não mexer continua de pé', () => {

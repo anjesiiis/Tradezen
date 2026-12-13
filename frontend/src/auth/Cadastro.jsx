@@ -22,8 +22,12 @@ export default function Cadastro() {
   // As duas senhas batem? Três estados, não dois: "ainda não digitou nada"
   // não é "não coincidem" — reclamar num campo vazio é reclamar de algo
   // que a pessoa ainda está fazendo.
-  const confere = confirmacao.length > 0 && senha === confirmacao;
-  const divergem = confirmacao.length > 0 && senha !== confirmacao;
+  const ambosPreenchidos = senha.length > 0 && confirmacao.length > 0;
+  const confere = ambosPreenchidos && senha === confirmacao;
+  // Exige os DOIS preenchidos. Quem digita a confirmação primeiro e ainda
+  // não pôs a senha não está diante de uma divergência — está diante de um
+  // campo que falta, e "as senhas não coincidem" descreveria mal isso.
+  const divergem = ambosPreenchidos && senha !== confirmacao;
   // O que libera o botão. Juntado numa linha só porque é a MESMA condição
   // checada em dois lugares (aqui e no handleSubmit, contra o Enter), e
   // duas cópias dela sairiam de sincronia na primeira mudança.
@@ -205,8 +209,10 @@ export default function Cadastro() {
                 className={`senha-confere${divergem ? " erro" : ""}`}
                 aria-live="polite"
               >
-                {divergem && "As senhas não coincidem"}
-                {confere && <span aria-hidden="true">✓</span>}
+                {/* O símbolo é aria-hidden e o texto não: leitor de tela
+                    lê "As senhas não coincidem", não "x As senhas...". */}
+                {divergem && <><span aria-hidden="true">✗</span> As senhas não coincidem</>}
+                {confere && <><span aria-hidden="true">✓</span> Senhas confirmadas</>}
               </p>
             </div>
             {/* Consentimento de marketing. NÃO bloqueia o cadastro: se
