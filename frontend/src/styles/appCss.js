@@ -1123,72 +1123,6 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .abm-menu button{background:none;border:none;text-align:left;color:#e6e8ec;font-family:var(--font-b);font-size:15px;padding:12px 14px;border-radius:9px;cursor:pointer}
 .abm-menu button:active{background:rgba(77,139,255,.12)}
 
-/* ── LANDING: hero em duas colunas, menu e faixa de recursos ──
-   Construído EM CIMA do .abm que já existia (foto de fundo, véu, logo,
-   hambúrguer). As classes .lp* só acrescentam; nada do .abm foi reescrito,
-   pra a abertura do celular continuar sendo a mesma tela de sempre.
-
-   Celular primeiro: tudo empilhado, CTA de largura cheia, recursos em
-   uma coluna. As duas colunas e o menu do meio só existem a partir de
-   768px, no bloco @media mais abaixo. */
-.lp{position:static;min-height:100dvh;overflow-y:visible}
-.lp-nav{display:none}
-.lp-btn-ghost{background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;font-family:var(--font-b);font-size:14px;font-weight:600;border-radius:28px;padding:9px 20px;cursor:pointer;transition:border-color .15s,background .15s}
-.lp-btn-ghost:hover{border-color:#fff;background:rgba(255,255,255,.08)}
-.lp-btn-solido{display:none;background:var(--azul-primario,#2962ff);border:none;color:#fff;font-family:var(--font-b);font-size:14px;font-weight:600;border-radius:28px;padding:10px 20px;cursor:pointer;transition:opacity .15s}
-.lp-btn-solido:hover{opacity:.9}
-
-.lp-hero{align-items:stretch;gap:32px}
-.lp-hero-texto{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
-.lp-selo{display:inline-flex;align-items:center;gap:7px;align-self:center;margin:0;padding:6px 14px;border-radius:999px;background:rgba(41,98,255,.14);border:1px solid rgba(77,139,255,.3);color:#b9ccff;font-size:12px;font-weight:600;line-height:1.3}
-.lp-selo svg{width:13px;height:13px;flex-shrink:0}
-.lp-sub{max-width:420px;margin:20px auto 28px}
-.lp-sub b{color:#fff;font-weight:600}
-.lp-ctas{width:100%}
-.lp-ctas .abm-cta{width:100%;justify-content:center}
-
-.lp-pills{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px 0 0;padding:0}
-.lp-pills li{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#d6dae2;font-size:12px;font-weight:600;white-space:nowrap}
-.lp-pills svg{width:14px;height:14px;flex-shrink:0;color:#7aa2ff}
-
-/* ── Prévia do produto (HTML/CSS, não screenshot — ver Landing.jsx) ── */
-.lp-previa{position:relative;width:100%;max-width:440px;margin:8px auto 0;flex-shrink:0}
-.lp-previa-janela{border-radius:14px;overflow:hidden;background:var(--fundo-card,#131722);border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 60px rgba(0,0,0,.55)}
-.lp-previa-barra{display:flex;align-items:center;gap:6px;padding:9px 12px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.07)}
-.lp-previa-barra>span{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.18)}
-.lp-previa-barra small{margin-left:auto;font-size:10px;color:var(--texto-secundario,#787b86);letter-spacing:.04em}
-.lp-previa-corpo{display:flex;flex-direction:column}
-.lp-previa-grafico{width:100%;height:116px;display:block;padding:10px 10px 0}
-.lp-previa-lista{display:flex;flex-direction:column;border-top:1px solid rgba(255,255,255,.07)}
-.lp-previa-linha{display:flex;align-items:center;gap:9px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.05)}
-.lp-previa-linha:last-child{border-bottom:none}
-.lp-previa-bolinha{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.12);flex-shrink:0}
-.lp-previa-barra-cinza{height:7px;border-radius:4px;background:rgba(255,255,255,.1)}
-.lp-previa-pct{width:34px;height:7px;border-radius:4px;margin-left:auto;flex-shrink:0}
-.lp-previa-pct.sobe{background:rgba(38,166,154,.5)}
-.lp-previa-pct.cai{background:rgba(239,83,80,.5)}
-
-.lp-previa-aviso{position:absolute;right:-6px;bottom:-18px;display:flex;align-items:center;gap:10px;padding:10px 13px;border-radius:12px;background:rgba(19,23,34,.97);border:1px solid rgba(77,139,255,.3);box-shadow:0 14px 38px rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:calc(100% - 12px)}
-.lp-previa-sino{display:flex;width:28px;height:28px;border-radius:8px;align-items:center;justify-content:center;background:rgba(41,98,255,.18);color:#7aa2ff;flex-shrink:0}
-.lp-previa-sino svg{width:15px;height:15px}
-.lp-previa-aviso-texto{display:flex;flex-direction:column;gap:1px;min-width:0}
-.lp-previa-aviso-texto strong{font-size:12px;font-weight:700;color:#fff}
-.lp-previa-aviso-texto small{font-size:11px;color:var(--texto-secundario,#787b86);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lp-previa-faisca{width:44px;height:18px;flex-shrink:0}
-@media (max-width:419px){.lp-previa-faisca{display:none}}
-
-/* ── Faixa de recursos ── */
-.lp-recursos{position:relative;z-index:2;padding:56px 24px 64px;background:rgba(8,11,17,.82)}
-.lp-recursos-titulo{font-family:var(--font-b);font-size:24px;font-weight:500;color:#fff;text-align:center;margin:0 0 32px;letter-spacing:-.3px}
-.lp-recursos-grade{display:grid;grid-template-columns:1fr;gap:14px;max-width:1120px;margin:0 auto}
-.lp-recurso{background:var(--fundo-card,#131722);border:.5px solid rgba(255,255,255,.08);border-radius:12px;padding:22px 20px}
-.lp-recurso h3{font-family:var(--font-b);font-size:15px;font-weight:600;color:#fff;margin:14px 0 7px;line-height:1.3}
-.lp-recurso p{font-size:13.5px;line-height:1.55;color:#a8aebb;margin:0}
-.lp-recurso-icone{display:flex;width:38px;height:38px;border-radius:10px;align-items:center;justify-content:center;background:rgba(41,98,255,.14);color:#7aa2ff}
-.lp-recurso-icone svg{width:20px;height:20px}
-.lp-rodape{position:relative;z-index:2}
-
-
 /* Landing no computador — mesma tela do celular, em tamanho de monitor */
 @media (min-width:768px){
   /* Desktop: o véu vira diagonal — pesado em cima à esquerda, onde mora
@@ -1244,43 +1178,6 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
   .abm-cta{padding:18px 48px;font-size:18px;border-radius:40px;gap:14px}
   .abm-cta svg{width:20px;height:20px}
   .abm-menu{top:78px;right:44px}
-
-  /* ── LANDING NOVA, de 768px pra cima ──
-     Tablet (768–1023px): ainda EMPILHADO, como o pedido manda — o hero em
-     duas colunas de 384px cada deixaria a prévia pequena demais pra se
-     reconhecer o que é. O menu do meio já aparece aqui porque cabe. */
-  .lp-nav{display:flex;align-items:center;gap:4px}
-  .lp-nav button{background:none;border:none;color:#c9cfdb;font-family:var(--font-b);font-size:14.5px;font-weight:500;padding:9px 13px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:color .15s,background .15s}
-  .lp-nav button:hover{color:#fff;background:rgba(255,255,255,.07)}
-  .lp-nav button svg{width:10px;height:7px;opacity:.75}
-  .lp-nav-drop{position:relative}
-  .lp-nav-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:4;width:250px;padding:12px 14px;border-radius:12px;background:rgba(15,19,28,.97);border:.5px solid rgba(77,139,255,.25);box-shadow:0 14px 38px rgba(0,0,0,.55);font-size:12.5px;line-height:1.5;color:#a8aebb;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-  .lp-btn-solido{display:inline-flex}
-  .lp .abm-menu-btn{display:none}
-  .lp .abm-acoes{gap:10px}
-
-  .lp-hero{justify-content:center;padding:36px 40px 56px;gap:44px}
-  .lp-selo{font-size:13px;padding:7px 16px}
-  .lp .abm-titulo{font-size:clamp(44px,5.4vw,68px);margin-top:26px}
-  .lp-sub{font-size:17px;max-width:620px;margin:24px auto 32px}
-  .lp-ctas .abm-cta{width:auto}
-  .lp-previa{max-width:520px}
-  .lp-previa-grafico{height:150px}
-  .lp-recursos-grade{grid-template-columns:repeat(2,1fr);gap:16px}
-  .lp-recursos{padding:64px 40px 72px}
-  .lp-recursos-titulo{font-size:30px;margin-bottom:40px}
-}
-
-/* Desktop de verdade (>=1024px): só aqui o hero vira 60/40 — é a largura
-   em que a coluna da prévia passa de 400px e o mockup fica legível. */
-@media (min-width:1024px){
-  .lp-hero{flex-direction:row;align-items:center;gap:56px;max-width:1240px;margin:0 auto;width:100%;padding:0 48px 64px}
-  .lp-hero-texto{flex:0 1 60%;align-items:flex-start;text-align:left}
-  .lp-selo{align-self:flex-start}
-  .lp-sub{margin-left:0;margin-right:0}
-  .lp-pills{justify-content:flex-start}
-  .lp-previa{flex:0 1 40%;max-width:none;margin:0}
-  .lp-recursos-grade{grid-template-columns:repeat(4,1fr)}
 }
 
 
