@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import heroBg from "../assets/hero-bg.jpg";
 import { CSS } from "../styles/appCss.js";
@@ -12,13 +12,34 @@ import { CSS } from "../styles/appCss.js";
 function Abertura(){
   const navigate = useNavigate();
   const [menuAberto, setMenuAberto] = useState(false);
+  const cabecalhoRef = useRef(null);
   const ir = (rota) => { setMenuAberto(false); navigate(rota); };
+
+  // Fechar clicando fora. Antes só o <main> fechava o menu — tocar no
+  // rodapé, na foto de fundo ou em qualquer outro canto deixava o menu
+  // aberto por cima da tela.
+  //
+  // No `click` e não no `mousedown`: no mousedown o próprio toque que
+  // ABRE o menu já contaria como clique fora, e o menu nunca abriria.
+  useEffect(() => {
+    if (!menuAberto) return undefined;
+    const fechar = (e) => {
+      if (!cabecalhoRef.current?.contains(e.target)) setMenuAberto(false);
+    };
+    const pelaTecla = (e) => { if (e.key === "Escape") setMenuAberto(false); };
+    document.addEventListener("click", fechar);
+    document.addEventListener("keydown", pelaTecla);
+    return () => {
+      document.removeEventListener("click", fechar);
+      document.removeEventListener("keydown", pelaTecla);
+    };
+  }, [menuAberto]);
 
   return (
     // A foto entra por variável: o véu que vai por cima dela muda com a
     // largura da tela, e isso é decisão de CSS (ver .abm em appCss).
     <div className="abm" style={{"--hero":`url(${heroBg})`}}>
-      <header className="abm-head">
+      <header className="abm-head" ref={cabecalhoRef}>
         <div className="abm-logo notranslate">
           <svg viewBox="0 0 28 24" aria-hidden="true">
             <path d="M5 2h20l-2.4 5.4H15L10.6 22H4.4L8.8 7.4H2.6z" fill="#2962ff"/>
@@ -38,10 +59,11 @@ function Abertura(){
           </button>
         </div>
         {menuAberto && (
-          <nav className="abm-menu">
+          <nav className="abm-menu" aria-label="Menu">
             <button onClick={()=>ir("/mercados")}>Explorar mercados</button>
+            <div className="abm-menu-risco"/>
             <button onClick={()=>ir("/login")}>Entrar</button>
-            <button onClick={()=>ir("/cadastro")}>Criar conta grátis</button>
+            <button className="abm-menu-cta" onClick={()=>ir("/cadastro")}>Criar conta grátis</button>
           </nav>
         )}
       </header>

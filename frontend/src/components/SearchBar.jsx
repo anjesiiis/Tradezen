@@ -271,6 +271,15 @@ export function SearchBar({ onSelect, mercado = [], autoFoco = false }) {
           onClick={() => { setQ(""); setRes([]); inputRef.current?.focus(); }}>×</button>
       )}
 
+      {/* Véu escuro atrás da lista, só no celular (o CSS esconde no
+          desktop). Sem ele a lista de uma categoria — "USD/JPY, EUR/CHF…" —
+          fica sobre a tabela de ativos da home — "Ethereum, Solana…" — e as
+          duas disputam a mesma área da tela: nenhuma das duas se lê. O véu
+          não intercepta o toque (pointer-events:none): fechar continua
+          sendo trabalho do handler de clique-fora, que já existe e também
+          devolve o foco. */}
+      {open && <div className="search-veu" aria-hidden="true"/>}
+
       {open && (
         <div className="search-dd" role="listbox">
           {/* As pílulas somem enquanto se digita: a busca é global, e

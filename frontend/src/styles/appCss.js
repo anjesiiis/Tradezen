@@ -103,6 +103,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .search-ic{color:var(--text2);font-size:15px}
 .search input{background:none;border:none;outline:none;color:var(--text);font-family:var(--font-m);font-size:12px;flex:1;min-width:0}
 .search input::placeholder{color:var(--text2)}
+.search-veu{display:none}
 .search-dd{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--s1);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,.5);z-index:300;overflow:hidden;max-height:380px;overflow-y:auto}
 .search-item{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .12s}
 .search-item:last-child{border-bottom:none}
@@ -139,6 +140,11 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .search-item{gap:11px}
 @media (max-width:640px){
   .search-dd{max-height:70vh}
+  /* O véu cobre a tela inteira. Um position:fixed dentro da .nav basta: a
+     .nav é contexto de empilhamento em z-index 200 e o conteúdo da home
+     está em z-index automático, então o véu fica por cima dele — e a lista
+     (z-index 300, mesmo contexto) por cima do véu. */
+  .search-veu{display:block;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:250;pointer-events:none}
   .search-nome{max-width:40vw}
   .search-mercado{display:none}
 }
@@ -1098,8 +1104,8 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .abm-logo b{font-weight:inherit}.abm-logo span{color:#4d8bff}
 .abm-logo svg{width:28px;height:24px;flex-shrink:0}
 .abm-acoes{display:flex;align-items:center;gap:14px}
-.abm-entrar{background:none;border:none;color:#fff;font-family:var(--font-b);font-size:15px;font-weight:500;padding:8px 4px;cursor:pointer}
-.abm-menu-btn{background:none;border:none;padding:0;margin-right:-10px;cursor:pointer;display:flex;align-items:center;justify-content:center;min-width:44px}
+.abm-entrar{background:none;border:none;color:#fff;font-family:var(--font-b);font-size:15px;font-weight:500;padding:0 10px;min-height:44px;cursor:pointer}
+.abm-menu-btn{background:none;border:none;padding:0;margin-right:-10px;cursor:pointer;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
 .abm-menu-btn svg{width:24px;height:18px;stroke:#4d8bff;stroke-width:2;stroke-linecap:round;fill:none}
 .abm-conteudo{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:clamp(32px,10vh,110px) 24px 24px}
 /* letter-spacing soma espaço depois da última letra também; o padding
@@ -1119,9 +1125,33 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .abm-cta svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .abm-entrar:focus-visible,.abm-menu-btn:focus-visible,.abm-cta:focus-visible,.abm-menu button:focus-visible{outline:2px solid #4d8bff;outline-offset:3px}
 /* Menu do ícone: só destinos que já existem no site */
-.abm-menu{position:absolute;top:62px;right:14px;z-index:3;min-width:210px;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:rgba(15,19,28,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:.5px solid rgba(77,139,255,.25);box-shadow:0 12px 36px rgba(0,0,0,.5)}
-.abm-menu button{background:none;border:none;text-align:left;color:#e6e8ec;font-family:var(--font-b);font-size:15px;padding:12px 14px;border-radius:9px;cursor:pointer}
+/* O menu da abertura. Fundo SÓLIDO, não translúcido: antes era
+   rgba(15,19,28,.94) + blur, e sobre a foto do herói os 6% de
+   transparência deixavam o texto de trás atravessar o menu. Com a foto
+   clara atrás, "Criar conta grátis" ficava ilegível. */
+.abm-menu{position:absolute;top:62px;right:16px;z-index:9999;
+  width:max-content;min-width:220px;max-width:min(320px,calc(100vw - 32px));
+  display:flex;flex-direction:column;gap:8px;padding:16px 20px;
+  border-radius:12px;background:#0f1118;
+  border:1px solid rgba(255,255,255,.1);
+  box-shadow:0 10px 40px rgba(0,0,0,.5);
+  transform-origin:top right;animation:abmMenuDesce .2s ease-out}
+@keyframes abmMenuDesce{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+/* white-space:nowrap: "Criar conta grátis" e "Explorar mercados" quebravam
+   em duas linhas porque o botão herdava a largura de encolhimento do menu
+   absoluto. É o width:max-content acima que resolve a largura; isto aqui
+   garante que nenhum item quebre enquanto couber nos 320px. */
+.abm-menu button{background:none;border:none;text-align:left;color:#fff;
+  font-family:var(--font-b);font-size:16px;font-weight:500;line-height:1.2;
+  padding:14px;min-height:44px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.abm-menu button:hover{background:rgba(255,255,255,.06)}
 .abm-menu button:active{background:rgba(77,139,255,.12)}
+/* Separa navegação de ações de conta: são duas coisas diferentes e a
+   lista corrida de três botões iguais não dizia isso. */
+.abm-menu-risco{height:1px;background:rgba(255,255,255,.1);margin:0 -20px}
+/* O CTA, em azul. É a única ação de conversão da tela. */
+.abm-menu button.abm-menu-cta{background:#2962ff;color:#fff;font-weight:600;text-align:center}
+.abm-menu button.abm-menu-cta:hover{background:#4d8bff}
 
 /* Landing no computador — mesma tela do celular, em tamanho de monitor */
 @media (min-width:768px){
