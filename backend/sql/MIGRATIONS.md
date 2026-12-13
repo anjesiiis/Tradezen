@@ -114,6 +114,34 @@ criam `visto_em`. A **027** conserta isso num Run só.
 | 032 | `032_logs_auditoria.sql` | Trilha de auditoria das ações de consequência. **`on delete set null` na FK é obrigatório**: sem ele, a primeira exclusão de conta (`/eu/conta`) passa a falhar por chave estrangeira |
 | 033 | `033_rls_fechar_tudo.sql` | **Fecha o furo medido:** `templates_oco` era legível por qualquer anônimo com a chave publicável. Liga RLS em toda tabela de `public` e derruba toda policy `using (true)` / `with check (true)`. Genérica de propósito — varre o catálogo do Postgres, porque há objeto criado à mão no painel que não está em nenhum arquivo. **Não cria policy de admin**: o painel fala com o backend, que usa a chave secreta e ignora RLS |
 
+| 034 | `034_alertas_fechar_escrita.sql` | **Etapa 1 do plano de correção.** Fecha a escrita direta em `alertas` e `notificacoes_alerta`: o navegador não toca nenhuma das duas (medido — ele só fala com `profiles`, `sessao_telas` e `graficos_usuario`), então as cinco policies da 005 eram portas sem uso para a chave publicável. Leva a whitelist de padrões e o teto de 60 por pessoa pro banco, com o teto **atômico** via advisory lock por usuário — a checagem do backend é "ler, decidir, escrever" e deixa passar duas requisições simultâneas |
+
+## Conferir as permissões sem alterar nada
+
+`CONFERIR_PERMISSOES.sql` são sete consultas de leitura que devolvem a
+matriz de acesso do banco: tabela sem RLS, policy permissiva, quantas
+policies por tabela com veredito, função `security definer` com
+`search_path` solto, grants de `anon`/`authenticated`, views em `public` e
+funções chamáveis por `rpc`.
+
+Ele não altera nada. É o que responde "o estado publicado bate com o
+esperado?", que nenhuma leitura do repositório responde — há objeto criado
+à mão no painel que não está em arquivo nenhum.
+
+**O acesso esperado cabe em três linhas:**
+
+1. O navegador (chave publicável) toca **três** tabelas — `profiles`,
+   `sessao_telas`, `graficos_usuario` — e só as próprias linhas.
+2. Todo o resto (template, modelo, teste, auditoria, alerta, notificação)
+   é falado só pelo FastAPI com a chave **secreta**, que ignora RLS. Essas
+   tabelas precisam de RLS ligado e **zero policy**.
+3. Nenhuma policy pode ser `using (true)` nem `with check (true)`.
+
+`frontend/src/test/permissoesSupabase.test.jsx` trava o que é verificável
+daqui: a lista das três tabelas do navegador, a whitelist de padrões
+batendo entre `alertas.py` e a 034, o teto igual nos dois lugares e
+nenhuma policy permissiva nova.
+
 ## Sobre a 025 — três coisas que não se podem mudar nela
 
 Mais de uma vez chegou uma versão "corrigida" da 025 que quebraria a tela.

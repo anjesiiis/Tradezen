@@ -49,7 +49,28 @@ def require_user(authorization: str = Header(None)) -> str:
 # rota de listagem (que devolve todas) passa a montar resposta grande a
 # cada abertura de tela. 60 ativos monitorados e mais do que qualquer
 # pessoa acompanha de verdade, e o catalogo inteiro tem 282.
+#
+# O TETO DE VERDADE ESTA NO BANCO, nao aqui. A checagem desta rota le a
+# contagem e grava depois; entre as duas coisas cabe outra requisicao, e
+# duas chamadas simultaneas com 59 gravados passam as duas e terminam em
+# 61. O gatilho `ao_criar_alerta_limitar` (sql/034) serializa por usuario
+# e garante o numero.
+#
+# Entao por que a checagem continua aqui? Porque e ela que da a MENSAGEM
+# explicando o que fazer. O banco so sabe recusar.
 MAX_ALERTAS_POR_USUARIO = 60
+
+# O gatilho do banco levanta unique_violation quando o teto estoura. Sem
+# tratar, isso sairia como 500 — erro de servidor para uma situacao que e
+# do usuario, e sem a frase que diz como resolver.
+CODIGO_LIMITE_NO_BANCO = "23505"
+
+
+def _mensagem_do_limite() -> str:
+    return (
+        f"Voce chegou ao limite de {MAX_ALERTAS_POR_USUARIO} ativos monitorados. "
+        "Apague um alerta para criar outro."
+    )
 
 
 class AlertaCreate(BaseModel):
@@ -108,16 +129,19 @@ def criar_ou_atualizar_alerta(request: Request, payload: AlertaCreate, usuario_i
     if len(existentes) >= MAX_ALERTAS_POR_USUARIO and ticker not in {
         linha.get("ticker") for linha in existentes
     }:
-        raise HTTPException(
-            status_code=409,
-            detail=(
-                f"Voce chegou ao limite de {MAX_ALERTAS_POR_USUARIO} ativos monitorados. "
-                "Apague um alerta para criar outro."
-            ),
-        )
+        raise HTTPException(status_code=409, detail=_mensagem_do_limite())
 
     body = {"usuario_id": usuario_id, "ticker": ticker, "padroes": padroes}
-    resp = supabase.table("alertas").upsert(body, on_conflict="usuario_id,ticker").execute()
+    try:
+        resp = supabase.table("alertas").upsert(body, on_conflict="usuario_id,ticker").execute()
+    except Exception as e:
+        # Corrida perdida: entre o SELECT acima e este UPSERT, outra
+        # requisicao do mesmo usuario gravou o alerta que faltava pro teto.
+        # O gatilho do banco recusou, e quem responde a pessoa e a mesma
+        # frase do caminho normal.
+        if CODIGO_LIMITE_NO_BANCO in str(getattr(e, "code", "")) or CODIGO_LIMITE_NO_BANCO in str(e):
+            raise HTTPException(status_code=409, detail=_mensagem_do_limite())
+        raise
     return {"status": "ok", "alerta": resp.data[0]}
 
 
