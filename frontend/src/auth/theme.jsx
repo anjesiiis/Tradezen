@@ -61,6 +61,12 @@ html,body,#root{height:100%;width:100%;margin:0;max-width:none!important;border-
 .senha-criterios{list-style:none;margin:7px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}
 .senha-criterios li{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--text3)}
 .senha-criterios li.ok{color:var(--up)}
+/* Conferência das duas senhas. Fica SEMPRE na árvore (ver Cadastro.jsx),
+   então sem texto ele não pode ocupar altura — senão o formulário daria um
+   pulo a cada tecla. :empty resolve sem JS. */
+.senha-confere{margin:6px 0 0;font-size:11.5px;font-weight:700;color:var(--up);min-height:14px}
+.senha-confere:empty{min-height:0;margin:0}
+.senha-confere.erro{color:var(--down)}
 .senha-criterios li span{width:11px;text-align:center;flex-shrink:0}
 
 .auth-switch{text-align:center;margin-top:20px;font-size:13px;color:var(--text2)}

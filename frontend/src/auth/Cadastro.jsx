@@ -11,6 +11,7 @@ export default function Cadastro() {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [confirmacao, setConfirmacao] = useState("");
   const [status, setStatus] = useState("idle"); // idle | sending | sent | error
   // Recalculado a cada tecla: a lista abaixo do campo muda enquanto a
   // pessoa digita, em vez de só reclamar depois que ela aperta o botão.
@@ -18,6 +19,15 @@ export default function Cadastro() {
   // A lista só aparece depois do primeiro caractere — num campo vazio ela
   // seria uma parede de exigências antes mesmo de começar.
   const mostrarForca = senha.length > 0;
+  // As duas senhas batem? Três estados, não dois: "ainda não digitou nada"
+  // não é "não coincidem" — reclamar num campo vazio é reclamar de algo
+  // que a pessoa ainda está fazendo.
+  const confere = confirmacao.length > 0 && senha === confirmacao;
+  const divergem = confirmacao.length > 0 && senha !== confirmacao;
+  // O que libera o botão. Juntado numa linha só porque é a MESMA condição
+  // checada em dois lugares (aqui e no handleSubmit, contra o Enter), e
+  // duas cópias dela sairiam de sincronia na primeira mudança.
+  const podeEnviar = forca.forte && confere;
   const [erro, setErro] = useState("");
   // DESMARCADO por padrão, e tem que continuar assim: consentimento que
   // vem ligado por omissão não é consentimento (LGPD art. 7º, I). Está
@@ -45,6 +55,14 @@ export default function Cadastro() {
     if (!forca.forte) {
       setStatus("error");
       setErro("A senha ainda não atende todos os requisitos abaixo do campo.");
+      return;
+    }
+    // Mesma razão da trava acima: o botão já está desabilitado, mas o
+    // Enter ainda envia o formulário em alguns navegadores — e aqui o
+    // estrago seria uma conta criada com a senha que a pessoa NÃO quis.
+    if (senha !== confirmacao) {
+      setStatus("error");
+      setErro("As senhas não coincidem.");
       return;
     }
     setStatus("sending");
@@ -166,6 +184,31 @@ export default function Cadastro() {
                 </div>
               )}
             </div>
+            <div className="auth-field">
+              <label htmlFor="confirmar-senha">Confirmar senha</label>
+              <input
+                id="confirmar-senha"
+                className="auth-input"
+                type="password"
+                required
+                placeholder="Digite a senha novamente"
+                value={confirmacao}
+                onChange={e => setConfirmacao(e.target.value)}
+                aria-invalid={divergem || undefined}
+                aria-describedby="conferencia-da-senha"
+              />
+              {/* Sempre na árvore, mesmo vazio: com aria-live, um elemento
+                  que só aparece depois não é anunciado por leitor de tela.
+                  Aparecendo vazio, a mudança de texto é que é lida. */}
+              <p
+                id="conferencia-da-senha"
+                className={`senha-confere${divergem ? " erro" : ""}`}
+                aria-live="polite"
+              >
+                {divergem && "As senhas não coincidem"}
+                {confere && <span aria-hidden="true">✓</span>}
+              </p>
+            </div>
             {/* Consentimento de marketing. NÃO bloqueia o cadastro: se
                 bloqueasse, deixaria de ser livre e não valeria como
                 consentimento. Fica acima do botão pra ser lido antes de
@@ -189,7 +232,7 @@ export default function Cadastro() {
             </p>
 
             {status === "error" && <div className="auth-msg auth-msg-err">{erro}</div>}
-            <button className="auth-btn" type="submit" disabled={status === "sending" || !forca.forte}>
+            <button className="auth-btn" type="submit" disabled={status === "sending" || !podeEnviar}>
               {status === "sending" ? "Enviando..." : "Criar conta grátis"}
             </button>
           </form>

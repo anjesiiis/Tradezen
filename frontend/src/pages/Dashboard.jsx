@@ -5,6 +5,7 @@ import PopupLimiteTelas, { foiVistoNaSessao, marcarVistoNaSessao } from "../comp
 import { colunasDaGrade, cortarExtras, limiteDeTelas, limiteDeTelasExtras, motivoDoBloqueio } from "../lib/limitesTelas.js";
 import { AssetCard, SkeletonCard } from "../components/AssetCard.jsx";
 import { PadroesDetectados } from "../components/PadroesDetectados.jsx";
+import ToastBoasVindas from "../components/ToastBoasVindas.jsx";
 import { TopAtivosMobile } from "../components/TopAtivosMobile.jsx";
 import Header from "../components/Header.jsx";
 import { IconeAtivo } from "../components/IconeAtivo.jsx";
@@ -43,6 +44,16 @@ function AppInner(){
   const location = useLocation();
   const { user, plano, planoPronto, isAdmin } = useAuth();
   const [drawerAberto,setDrawerAberto] = useState(false); // menu hambúrguer (mobile) — sidebar + conta
+
+  // Quem acabou de confirmar o email chega aqui com essa marca no state
+  // (ver pages/EmailConfirmado.jsx). Lida UMA vez, na montagem: o state
+  // sobrevive ao F5 no history do navegador, e sem o replace abaixo o
+  // aviso voltaria a cada recarga da home.
+  const [boasVindas, setBoasVindas] = useState(() => Boolean(location.state?.boasVindas));
+  useEffect(() => {
+    if (!location.state?.boasVindas) return;
+    window.history.replaceState({}, "");
+  }, [location.state]);
 
   const [mercado,setMercado] = useState([]);
   const [erro,setErro]       = useState("");
@@ -715,6 +726,13 @@ function AppInner(){
           já existe na barra do ativo. */}
       {isMobile && path!=="/" && !isAnalysis && (
         <NavInferiorMobile ativo={abaAtiva} onSelecionar={aoTocarNavInferior}/>
+      )}
+
+      {boasVindas && (
+        <ToastBoasVindas
+          texto="Email confirmado com sucesso! Bem-vindo ao TradeZen 🎯"
+          aoFechar={() => setBoasVindas(false)}
+        />
       )}
 
       {avisoCadastro && (

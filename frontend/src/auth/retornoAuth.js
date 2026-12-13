@@ -51,3 +51,29 @@ export function precisaResgatarRecuperacao(pathname, hash, query) {
   if (!ehRetornoDeRecuperacao(hash, query)) return false;
   return !ROTAS_PROPRIAS.some((rota) => String(pathname || "").startsWith(rota));
 }
+
+/**
+ * É um retorno de CONFIRMAÇÃO DE CADASTRO?
+ *
+ * Mesma história da recuperação, mesma causa: o `emailRedirectTo` pede
+ * /email-confirmado, e se essa URL não estiver na allow-list do Supabase
+ * o token cai na raiz do site. A pessoa clica em "Confirmar meu email" e
+ * vê a landing, deslogada, como se o link não tivesse feito nada — foi
+ * exatamente o relato que trouxe este bloco.
+ *
+ * `type=signup` é a marca, no fragmento (#access_token=...&type=signup) ou
+ * na query (?token_hash=...&type=signup). Um `?code=` pelado não entra:
+ * nele não dá pra saber se o retorno é de cadastro, de recuperação ou de
+ * magic link, e sequestrar o magic link do admin quebraria o /admin.
+ */
+export function ehRetornoDeConfirmacao(hash, query) {
+  return param("type", hash, query) === "signup";
+}
+
+/** Precisa desviar pra tela de confirmação em vez de abrir esta rota? */
+export function precisaResgatarConfirmacao(pathname, hash, query) {
+  if (!ehRetornoDeConfirmacao(hash, query)) return false;
+  const caminho = String(pathname || "");
+  if (caminho.startsWith("/email-confirmado")) return false;   // já está lá
+  return !ROTAS_PROPRIAS.some((rota) => caminho.startsWith(rota));
+}

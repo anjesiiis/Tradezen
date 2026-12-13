@@ -6,23 +6,22 @@ import { renderApp } from './helpers.jsx';
 const ler = (p) => readFileSync(resolve(process.cwd(), p), 'utf8');
 
 describe('/email-confirmado', () => {
+  // A página virou PASSAGEM, não parada: ela confirma com palavras e, assim
+  // que a sessão aparece, leva pra home logada sozinha (o aviso de
+  // boas-vindas vira toast lá). Antes havia um botão "Acessar plataforma"
+  // que a pessoa tinha que clicar.
   it('abre sem login e confirma o cadastro com palavras', async () => {
     renderApp('/email-confirmado');
     expect(await screen.findByRole('heading', { name: 'Email confirmado!', level: 1 }))
       .toBeInTheDocument();
-    expect(screen.getByText(/foi\s*confirmado com sucesso/)).toBeInTheDocument();
+    expect(screen.getByText('Abrindo sua conta…')).toBeInTheDocument();
   });
 
-  it('tem o botão que leva pra plataforma', async () => {
+  it('NÃO tem mais botão: quem leva pra plataforma é ela mesma', async () => {
     renderApp('/email-confirmado');
     await screen.findByRole('heading', { name: 'Email confirmado!' });
-    // Sem sessão no mock, o botão espera — mas existe e diz o que vai fazer
-    const botao = await waitFor(() => {
-      const b = document.querySelector('.auth-btn');
-      expect(b).not.toBeNull();
-      return b;
-    });
-    expect(botao.textContent).toMatch(/Acessar plataforma|Preparando seu acesso/);
+
+    expect(document.querySelector('.auth-btn')).toBeNull();
   });
 
   // O MESMO link que traz o token traz o erro quando expira. Uma página
@@ -72,6 +71,20 @@ describe('as três pontas ficaram ligadas', () => {
     expect(fonte).toMatch(/var\(--up\)/);
     // nenhuma cor inventada: o CLAUDE.md proíbe hex fora do design system
     expect(fonte).not.toMatch(/#[0-9a-fA-F]{6}/);
+  });
+
+  it('o destino é /mercados, com a marca do aviso, e NÃO /dashboard', () => {
+    const fonte = ler('src/pages/EmailConfirmado.jsx');
+    // /dashboard é só um apelido que redireciona pra /mercados (App.jsx), e
+    // passar por ele PERDERIA o state — é por ali que o aviso viaja.
+    expect(fonte).toMatch(/navigate\("\/mercados", \{ replace: true, state: \{ boasVindas: true \} \}\)/);
+    expect(fonte).not.toMatch(/navigate\("\/dashboard"/);
+  });
+
+  it('o dashboard lê a marca e mostra o toast', () => {
+    const fonte = ler('src/pages/Dashboard.jsx');
+    expect(fonte).toMatch(/location\.state\?\.boasVindas/);
+    expect(fonte).toMatch(/<ToastBoasVindas/);
   });
 
   it('/auth/callback continua existindo pra quem tem link antigo', () => {

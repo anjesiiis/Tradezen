@@ -1384,6 +1384,19 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .globo-filtro-caixa{width:13px;height:13px;border:1px solid var(--border);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--accent);flex-shrink:0}
 .globo-filtro.ligado .globo-filtro-caixa{border-color:var(--accent)}
 
+/* ── Toast de sucesso (confirmação de email) ───────────────── */
+/* Verde do design system (--up), não o #10b981 do pedido: o projeto já
+   tem o verde de "deu certo" e duas cores de sucesso diferentes na mesma
+   tela seria ruído. */
+.toast-ok{position:fixed;top:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--up);color:#fff;font-size:13px;font-weight:600;line-height:1.4;padding:12px 10px 12px 16px;border-radius:12px;box-shadow:0 10px 32px rgba(0,0,0,.45);z-index:10001;max-width:min(440px,calc(100vw - 24px));animation:toast-ok-desce .25s ease-out}
+/* z-index acima do bottom sheet (10000): o aviso tem que ser lido mesmo
+   com um painel aberto. */
+.toast-ok.saindo{animation:toast-ok-sobe .2s ease-in forwards}
+.toast-ok-x{flex-shrink:0;background:rgba(255,255,255,.18);border:none;color:#fff;cursor:pointer;font-size:12px;width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;padding:0}
+.toast-ok-x:hover{background:rgba(255,255,255,.3)}
+@keyframes toast-ok-desce{from{opacity:0;transform:translateX(-50%) translateY(-20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes toast-ok-sobe{from{opacity:1;transform:translateX(-50%) translateY(0)}to{opacity:0;transform:translateX(-50%) translateY(-20px)}}
+
 /* ── Bottom sheet do globo (só no celular) ─────────────────── */
 /* Não tem @media aqui: quem decide é o JS (useIsMobile), e o sheet só
    existe na árvore quando é celular. Media query além disso faria o

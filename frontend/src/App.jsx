@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, useLocation, useNavigate } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import RequireAuth from "./auth/RequireAuth.jsx";
-import { precisaResgatarRecuperacao } from "./auth/retornoAuth.js";
+import { precisaResgatarConfirmacao, precisaResgatarRecuperacao } from "./auth/retornoAuth.js";
 import { SkeletonPagina } from "./components/Skeleton.jsx";
 
 // Code splitting: cada página é um chunk próprio, baixado só quando a rota
@@ -83,6 +83,22 @@ function ResgateRecuperacao({ hash }){
   return <Redirecionar to={`/redefinir-senha${hash}`}/>;
 }
 
+// Mesmo ferrolho, mesma razão: o desvio da confirmação de cadastro não
+// pode repetir. Depois de confirmar, a pessoa vai pra /mercados, e a marca
+// `type=signup` continua no HASH_INICIAL — sem isto ela seria jogada de
+// volta na tela de confirmação, em laço.
+let confirmacaoResgatada = false;
+
+// Rede de segurança do link "Confirmar meu email" que caiu na rota errada
+// — a raiz, quando /email-confirmado não está na allow-list do Supabase.
+// Era isto que fazia a pessoa clicar no link e ver a landing deslogada.
+// Leva pra tela de confirmação PRESERVANDO o fragmento: é lá que vem o
+// token, e sem ele a sessão nunca abre.
+function ResgateConfirmacao({ hash }){
+  useEffect(()=>{ confirmacaoResgatada = true; },[]);
+  return <Redirecionar to={`/email-confirmado${hash}`}/>;
+}
+
 /**
  * Gestos de zoom que o CSS não cobre.
  *
@@ -132,6 +148,15 @@ function Router(){
   if (!recuperacaoResgatada
       && precisaResgatarRecuperacao(location.pathname, hashVivo, QUERY_INICIAL || window.location.search)) {
     return <ResgateRecuperacao hash={hashVivo}/>;
+  }
+
+  // Depois da recuperação e ANTES do admin: um retorno de cadastro não
+  // tem `type=magiclink`, então não seria confundido com o do admin, mas
+  // deixar os dois resgates lado a lado é o que mantém óbvio que são a
+  // mesma rede de segurança pra dois links diferentes.
+  if (!confirmacaoResgatada
+      && precisaResgatarConfirmacao(location.pathname, hashVivo, QUERY_INICIAL || window.location.search)) {
+    return <ResgateConfirmacao hash={hashVivo}/>;
   }
 
   // Magic link do admin pode cair em qualquer rota (ver pages/Admin.jsx)

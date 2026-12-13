@@ -7,35 +7,48 @@ import AuthShell from "../auth/theme.jsx";
  * =============================
  *
  * Onde o link de confirmação do cadastro cai (ver emailRedirectTo em
- * auth/Cadastro.jsx). Centralizada, sem header nem sidebar: usa o
- * AuthShell, o mesmo das telas de login, cadastro e senha nova — assim a
- * paleta é a do projeto por construção, sem CSS novo pra sair de sincronia.
+ * auth/Cadastro.jsx).
  *
- * POR QUE ELA OLHA O FRAGMENTO DA URL ANTES DE COMEMORAR
+ * ELA NÃO É MAIS UMA PARADA, É UMA PASSAGEM.
+ * Antes desenhava "Email confirmado!" com um botão "Acessar plataforma", e
+ * a pessoa tinha que clicar pra entrar. Agora, assim que a sessão aparece,
+ * ela mesma leva pra home logada e manda o aviso de boas-vindas junto (ver
+ * ToastBoasVindas) — a confirmação continua existindo, só que como toast
+ * em cima do produto, não como tela intermediária.
+ *
+ * O destino é /mercados, e não /dashboard, de propósito: /dashboard é um
+ * apelido que só redireciona pra /mercados (ver App.jsx), e passar por ele
+ * PERDERIA o `state` do navigate — é por ali que o aviso viaja.
+ *
+ * POR QUE ELA AINDA OLHA O FRAGMENTO DA URL ANTES DE COMEMORAR
  * O mesmo link que traz o token traz também o ERRO, quando ele expirou ou
  * já foi usado (#error=access_denied&error_code=otp_expired). Uma página
  * que só desenha "Email confirmado!" mentiria justamente pra quem mais
  * precisa de instrução — alguém que demorou dois dias pra abrir o email e
- * agora não entende por que não consegue entrar. Foi por isso que o
- * AuthCallback, que recebia esse link antes, já fazia essa leitura.
+ * agora não entende por que não consegue entrar.
  *
  * O token em si não é processado aqui: o supabase-js faz isso sozinho ao
- * subir (detectSessionInUrl, ver lib/supabaseClient.js). Esperamos a
- * sessão aparecer só pra o botão não levar o usuário pro /dashboard antes
- * de ele estar logado — lá tem RequireAuth, e sem sessão ele seria
- * devolvido pro login no instante seguinte.
+ * subir (detectSessionInUrl, ver lib/supabaseClient.js).
  */
+
+// Quanto se espera pela sessão antes de desistir e mandar pro login. O
+// caso real: o link foi aberto num navegador, e o token já tinha sido
+// consumido em outro — não há erro na URL, e a sessão simplesmente nunca
+// chega. Sem este corte a tela ficava em "Preparando seu acesso…" pra
+// sempre.
+export const ESPERA_MAX_MS = 8000;
+
 export default function EmailConfirmado() {
   const navigate = useNavigate();
   const [erro, setErro] = useState("");
-  const [pronto, setPronto] = useState(false);
+  const [desistiu, setDesistiu] = useState(false);
 
   useEffect(() => {
     const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const descricao = hash.get("error_description");
     if (descricao) {
       setErro(decodeURIComponent(descricao.replace(/\+/g, " ")));
-      return;
+      return undefined;
     }
 
     let resolvido = false;
@@ -45,22 +58,24 @@ export default function EmailConfirmado() {
     // quando alguém mexe no efeito meses depois.
     let desinscrever = () => {};
 
+    const entrar = () => {
+      if (resolvido || cancelado) return;
+      resolvido = true;
+      navigate("/mercados", { replace: true, state: { boasVindas: true } });
+    };
+
+    const corte = setTimeout(() => { if (!resolvido && !cancelado) setDesistiu(true); }, ESPERA_MAX_MS);
+
     // Import dinâmico pelo mesmo motivo das rotas: o client do Supabase é
     // um chunk grande, e esta página é a primeira coisa que alguém vê
     // depois do cadastro.
     import("../lib/supabaseClient.js").then(({ supabase }) => {
       if (cancelado) return;
 
-      const marcarPronto = () => {
-        if (resolvido || cancelado) return;
-        resolvido = true;
-        setPronto(true);
-      };
-
-      supabase.auth.getSession().then(({ data }) => { if (data.session) marcarPronto(); });
+      supabase.auth.getSession().then(({ data }) => { if (data.session) entrar(); });
 
       const { data: ouvinte } = supabase.auth.onAuthStateChange((_evento, sessao) => {
-        if (sessao) marcarPronto();
+        if (sessao) entrar();
       });
       desinscrever = () => ouvinte.subscription.unsubscribe();
       // Desmontou antes do import resolver: cancela agora mesmo, senão o
@@ -68,8 +83,8 @@ export default function EmailConfirmado() {
       if (cancelado) desinscrever();
     });
 
-    return () => { cancelado = true; desinscrever(); };
-  }, []);
+    return () => { cancelado = true; clearTimeout(corte); desinscrever(); };
+  }, [navigate]);
 
   if (erro) {
     return (
@@ -80,6 +95,22 @@ export default function EmailConfirmado() {
           <button className="auth-btn" onClick={() => navigate("/cadastro")}>
             Fazer o cadastro de novo
           </button>
+        </div>
+      </AuthShell>
+    );
+  }
+
+  if (desistiu) {
+    return (
+      <AuthShell>
+        <div className="auth-card" style={{ textAlign: "center" }}>
+          <h1>Seu email está confirmado</h1>
+          <p className="hint">
+            Só não conseguimos abrir a sessão por aqui — isso costuma acontecer
+            quando o link foi aberto num navegador diferente do que você usou
+            pra se cadastrar. Entre com seu email e senha.
+          </p>
+          <button className="auth-btn" onClick={() => navigate("/login")}>Entrar</button>
         </div>
       </AuthShell>
     );
@@ -103,18 +134,7 @@ export default function EmailConfirmado() {
         </svg>
 
         <h1>Email confirmado!</h1>
-        <p className="hint">
-          Seu cadastro no <span className="notranslate">TradeZen</span> foi
-          confirmado com sucesso.
-        </p>
-
-        <button
-          className="auth-btn"
-          onClick={() => navigate("/dashboard")}
-          disabled={!pronto}
-        >
-          {pronto ? "Acessar plataforma" : "Preparando seu acesso…"}
-        </button>
+        <p className="hint">Abrindo sua conta…</p>
       </div>
     </AuthShell>
   );

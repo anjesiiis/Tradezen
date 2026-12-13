@@ -67,6 +67,12 @@ describe('Cadastro — a tela', () => {
 
     await user.type(senha(), '!');
     await waitFor(() => expect(screen.getByText('Senha forte')).toBeInTheDocument());
+    // Senha forte já não basta sozinha: desde que existe o campo de
+    // confirmação, o botão também espera as duas baterem (ver
+    // test/confirmarSenha.test.jsx).
+    expect(botao).toBeDisabled();
+
+    await user.type(screen.getByLabelText('Confirmar senha'), 'Abc12345!');
     expect(botao).not.toBeDisabled();
   });
 
