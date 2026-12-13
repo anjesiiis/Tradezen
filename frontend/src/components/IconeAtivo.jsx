@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { desenhoDaCommodity } from "../lib/iconesCommodities.jsx";
+import { moedasDoPar } from "../lib/moedaParaPais.js";
 
 // Logo real por ativo — cripto e ações têm empresa/moeda de verdade por trás
 // (CoinGecko/Clearbit); commodity e forex não têm "logo de empresa", usam um
@@ -284,13 +285,155 @@ const BANDEIRAS = {
       <circle cx="16" cy="16" r="3.2" fill="none" stroke="#8C6239" strokeWidth="1.2"/>
     </>
   ),
+  // ── As 8 que entraram com o ícone duplo de par de moedas ──
+  // Nenhuma delas tem bolsa no globo: entraram porque CHF, NZD, ARS, NOK,
+  // SEK, SGD, TRY e ZAR aparecem em pares do catálogo (USDCHF=X, NZDUSD=X,
+  // USDARS=X, …) e sem a bandeira o par cairia no fallback de texto.
+  ch: (
+    <>
+      <rect width="32" height="32" fill="#D52B1E"/>
+      <rect x="13.6" y="7" width="4.8" height="18" fill="#fff"/>
+      <rect x="7" y="13.6" width="18" height="4.8" fill="#fff"/>
+    </>
+  ),
+  nz: (
+    <>
+      <rect width="32" height="32" fill="#00247D"/>
+      {/* Cantão da Union Jack reduzido a uma cruz: as diagonais somem a 26px */}
+      <rect width="14" height="9.5" fill="#00247D"/>
+      <rect y="3.4" width="14" height="2.7" fill="#fff"/>
+      <rect x="5.6" width="2.7" height="9.5" fill="#fff"/>
+      <rect y="4.1" width="14" height="1.3" fill="#CC142B"/>
+      <rect x="6.3" width="1.3" height="9.5" fill="#CC142B"/>
+      {/* As 4 estrelas do Cruzeiro do Sul, como pontos */}
+      {[[23,9],[26,17],[21,21],[24,25]].map(([x,y],i) => (
+        <circle key={i} cx={x} cy={y} r="1.6" fill="#CC142B" stroke="#fff" strokeWidth=".6"/>
+      ))}
+    </>
+  ),
+  ar: (
+    <>
+      <rect width="32" height="32" fill="#74ACDF"/>
+      <rect y="10.67" width="32" height="10.67" fill="#fff"/>
+      <circle cx="16" cy="16" r="3.4" fill="#F6B40E"/>
+    </>
+  ),
+  no: (
+    <>
+      <rect width="32" height="32" fill="#BA0C2F"/>
+      {/* Cruz nórdica: o braço vertical fica à esquerda do centro */}
+      <rect x="8.5" width="7" height="32" fill="#fff"/>
+      <rect y="12.5" width="32" height="7" fill="#fff"/>
+      <rect x="10.3" width="3.4" height="32" fill="#00205B"/>
+      <rect y="14.3" width="32" height="3.4" fill="#00205B"/>
+    </>
+  ),
+  se: (
+    <>
+      <rect width="32" height="32" fill="#006AA7"/>
+      <rect x="9.5" width="5" height="32" fill="#FECC02"/>
+      <rect y="13.5" width="32" height="5" fill="#FECC02"/>
+    </>
+  ),
+  sg: (
+    <>
+      <rect width="32" height="32" fill="#fff"/>
+      <rect width="32" height="16" fill="#EF3340"/>
+      {/* Crescente por subtração: um círculo branco por cima do vermelho */}
+      <circle cx="9" cy="8" r="5.2" fill="#fff"/>
+      <circle cx="11.4" cy="8" r="5.2" fill="#EF3340"/>
+      {[[17.5,5.4],[21.5,5.4],[19.5,8.2],[18.2,11],[20.8,11]].map(([x,y],i) => (
+        <circle key={i} cx={x} cy={y} r="1" fill="#fff"/>
+      ))}
+    </>
+  ),
+  tr: (
+    <>
+      <rect width="32" height="32" fill="#E30A17"/>
+      <circle cx="13.5" cy="16" r="6" fill="#fff"/>
+      <circle cx="16.2" cy="16" r="4.8" fill="#E30A17"/>
+      <circle cx="22.5" cy="16" r="2.2" fill="#fff"/>
+    </>
+  ),
+  za: (
+    <>
+      <rect width="32" height="32" fill="#002395"/>
+      <rect width="32" height="16" fill="#DE3831"/>
+      {/* O Y deitado, simplificado: faixa verde com bainha branca */}
+      <path d="M0 10h8l9 6-9 6H0z" fill="#fff"/>
+      <path d="M0 12.2h7.2l6.4 3.8-6.4 3.8H0z" fill="#007A4D"/>
+      <path d="M13.6 16h18.4v0" stroke="#007A4D" strokeWidth="4.4"/>
+      <path d="M0 3.5 6.5 8H0z" fill="#000"/>
+    </>
+  ),
 };
 
-export function IconeAtivo({ ticker, simbolo, corPadrao, tamanho=32 }){
+// A bandeira é desenhada em 32x32; aqui ela é encolhida e recortada dentro
+// de um círculo de raio `r` centrado em (cx, cy). Serve tanto pro ícone de
+// um país só quanto pras duas metades do par de moedas.
+function BandeiraRecortada({ pais, cx, cy, r, id }){
+  const desenho = BANDEIRAS[pais];
+  if(!desenho) return null;
+  const escala = (r * 2) / 32;
+  return (
+    <>
+      <defs><clipPath id={id}><circle cx={cx} cy={cy} r={r}/></clipPath></defs>
+      <g clipPath={`url(#${id})`}>
+        <g transform={`translate(${cx - r}, ${cy - r}) scale(${escala})`}>{desenho}</g>
+      </g>
+      {/* Aro escuro: sem ele a parte branca da bandeira dos EUA se funde
+          com o fundo claro no tema light e a borda do círculo desaparece. */}
+      <circle cx={cx} cy={cy} r={r - 0.7} fill="none" stroke="rgba(0,0,0,.25)" strokeWidth="1.4"/>
+    </>
+  );
+}
+
+// Cor do círculo de fallback quando o ativo não tem cor conhecida. Derivada
+// do TICKER, não sorteada: o mesmo ativo precisa ter sempre a mesma cor, ou
+// a lista piscaria de cor a cada renderização. A paleta é fechada — são as
+// cores do design system do projeto, nenhuma inventada.
+const CORES_DE_FALLBACK = ["#2962ff", "#4d8bff", "#26a69a", "#ef5350", "#787b86"];
+
+export function corDoTicker(ticker){
+  const texto = String(ticker || "");
+  let soma = 0;
+  for(let i = 0; i < texto.length; i++) soma = (soma * 31 + texto.charCodeAt(i)) >>> 0;
+  return CORES_DE_FALLBACK[soma % CORES_DE_FALLBACK.length];
+}
+
+function IconeAtivoBase({ ticker, simbolo, corPadrao, tamanho=32 }){
   const [erro, setErro] = useState(false);
   const info = ICONE_ATIVO_INFO[ticker];
   const commodity = desenhoDaCommodity(ticker);
-  const cor = commodity?.cor || info?.cor || corPadrao || "#5A7299";
+  const par = moedasDoPar(ticker);
+  const cor = commodity?.cor || info?.cor || corPadrao || corDoTicker(ticker);
+
+  // Par de moedas: as DUAS bandeiras, sobrepostas. A base na frente e à
+  // esquerda, a cotada atrás e à direita — mesma ordem em que o par se lê
+  // ("EURUSD" = quantos dólares vale um euro), pra que o ícone não
+  // contradiga o texto ao lado dele.
+  //
+  // Vem ANTES da checagem de `info`: alguns pares já tinham entrada de
+  // símbolo no mapa (USDJPY=X → "¥"), e esse símbolo mostrava só metade
+  // do par. As entradas continuam lá porque ainda servem de fallback se
+  // uma das moedas não estiver no mapa de países.
+  if(par){
+    const raio = tamanho >= 24 ? 10 : 9;
+    return (
+      <svg width={tamanho} height={tamanho} viewBox="0 0 32 32" style={{flexShrink:0}}
+           role="img" aria-label={`${par.base.nome} / ${par.cotada.nome}`}>
+        {/* A cotada primeiro: fica por baixo na ordem de pintura do SVG */}
+        <BandeiraRecortada pais={par.cotada.pais} cx={32 - raio} cy="16" r={raio}
+                           id={`par-${ticker}-b-${tamanho}`}/>
+        {/* Vão entre as duas: um círculo um pouco maior, da cor do card,
+            atrás da bandeira da frente. Sem ele as duas se encostam e o
+            desenho vira uma mancha só. */}
+        <circle cx={raio} cy="16" r={raio + 1.4} fill="var(--fundo-card, #131722)"/>
+        <BandeiraRecortada pais={par.base.pais} cx={raio} cy="16" r={raio}
+                           id={`par-${ticker}-a-${tamanho}`}/>
+      </svg>
+    );
+  }
 
   // Commodity: desenho próprio, num círculo com a cor da matéria ao fundo.
   if(commodity){
@@ -322,15 +465,10 @@ export function IconeAtivo({ ticker, simbolo, corPadrao, tamanho=32 }){
   }
 
   if(info?.tipo==="bandeira" && BANDEIRAS[info.pais]){
-    const id = `band-${info.pais}-${tamanho}`;
     return (
       <svg width={tamanho} height={tamanho} viewBox="0 0 32 32" style={{flexShrink:0}}
            role="img" aria-label={simbolo||ticker}>
-        <defs><clipPath id={id}><circle cx="16" cy="16" r="16"/></clipPath></defs>
-        <g clipPath={`url(#${id})`}>{BANDEIRAS[info.pais]}</g>
-        {/* Aro escuro: sem ele a parte branca da bandeira dos EUA se funde
-            com o fundo claro no tema light e a borda do círculo desaparece. */}
-        <circle cx="16" cy="16" r="15.3" fill="none" stroke="rgba(0,0,0,.25)" strokeWidth="1.4"/>
+        <BandeiraRecortada pais={info.pais} cx="16" cy="16" r="16" id={`band-${info.pais}-${tamanho}`}/>
       </svg>
     );
   }
@@ -343,3 +481,9 @@ export function IconeAtivo({ ticker, simbolo, corPadrao, tamanho=32 }){
     </svg>
   );
 }
+
+// memo: a tabela do dashboard redesenha a cada tick de cotação, e o ícone
+// não depende do preço — sem isto, 70 ícones (vários deles SVG com dezenas
+// de nós) eram recriados a cada atualização de preço. As props são todas
+// primitivas, então a comparação rasa do memo já basta.
+export const IconeAtivo = memo(IconeAtivoBase);

@@ -59,15 +59,31 @@ describe('IconeAtivo — imagens por tipo de ativo', () => {
     expect(svg('ZS=F')).toContain('#7A8B3A');
   });
 
-  it('forex continua com símbolo de texto, de propósito', () => {
-    // "R$" e "€" JÁ são símbolos: trocar por desenho seria piorar.
+  // Até aqui o par de moedas mostrava UM símbolo ("R$" pra USDBRL=X), o que
+  // descrevia só metade do par e era ambíguo entre os quatro dólares do
+  // catálogo. Agora mostra as duas bandeiras, na ordem em que o par se lê.
+  it('par de moedas mostra as DUAS bandeiras, não um símbolo', () => {
     const { container } = render(<IconeAtivo ticker="USDBRL=X" simbolo="USD/BRL"/>);
-    expect(container.querySelector('text').textContent).toBe('R$');
+    expect(container.querySelector('text')).toBeNull();
+    // Dois recortes = dois círculos de bandeira; um só seria meia informação.
+    expect(container.querySelectorAll('clipPath')).toHaveLength(2);
+    expect(container.querySelector('svg').getAttribute('aria-label'))
+      .toBe('dólar americano / real');
   });
 
-  it('forex mostra o símbolo da moeda', () => {
-    const { container } = render(<IconeAtivo ticker="USDBRL=X" simbolo="USD/BRL"/>);
-    expect(container.querySelector('text').textContent).toBe('R$');
+  it('a bandeira da moeda BASE fica na frente', () => {
+    // Ordem de pintura do SVG: o último clipPath é o de cima. Em EURJPY=X
+    // o euro é a base, então o clip do euro tem que vir depois do do iene.
+    const { container } = render(<IconeAtivo ticker="EURJPY=X" simbolo="EUR/JPY"/>);
+    const ids = [...container.querySelectorAll('clipPath')].map(c => c.id);
+    expect(ids[ids.length - 1]).toContain('-a-');
+  });
+
+  it('moeda fora do mapa de países cai no fallback, não em meia bandeira', () => {
+    // "XYZ" não existe: melhor o círculo com a letra do que um par com uma
+    // bandeira só, que pareceria imagem que não carregou.
+    const { container } = render(<IconeAtivo ticker="USDXYZ=X" simbolo="USD/XYZ"/>);
+    expect(container.querySelector('text')).not.toBeNull();
   });
 
   it('ticker desconhecido cai na inicial, sem quebrar', () => {
