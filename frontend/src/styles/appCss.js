@@ -1129,12 +1129,12 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
    rgba(15,19,28,.94) + blur, e sobre a foto do herói os 6% de
    transparência deixavam o texto de trás atravessar o menu. Com a foto
    clara atrás, "Criar conta grátis" ficava ilegível. */
-.abm-menu{position:absolute;top:62px;right:16px;z-index:9999;
+.abm-menu{position:fixed;top:62px;right:16px;z-index:9999;
   width:max-content;min-width:220px;max-width:min(320px,calc(100vw - 32px));
   display:flex;flex-direction:column;gap:8px;padding:16px 20px;
   border-radius:12px;background:#0f1118;
   border:1px solid rgba(255,255,255,.1);
-  box-shadow:0 10px 40px rgba(0,0,0,.5);
+  box-shadow:0 10px 40px rgba(0,0,0,.6);
   transform-origin:top right;animation:abmMenuDesce .2s ease-out}
 @keyframes abmMenuDesce{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 /* white-space:nowrap: "Criar conta grátis" e "Explorar mercados" quebravam

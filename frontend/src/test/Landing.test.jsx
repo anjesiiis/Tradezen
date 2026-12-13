@@ -27,12 +27,12 @@ describe('menu da abertura no celular', () => {
 
   it('separa navegação de ações de conta', async () => {
     const user = userEvent.setup();
-    const { container } = montar();
+    montar();
     await abrirMenu(user);
 
     // O risco fica DEPOIS de "Explorar mercados" e ANTES de "Entrar": é o
     // que diz que navegar e criar conta são coisas diferentes.
-    const menu = container.querySelector('.abm-menu');
+    const menu = document.body.querySelector('.abm-menu');
     const filhos = [...menu.children];
     const risco = filhos.findIndex((n) => n.classList.contains('abm-menu-risco'));
     expect(filhos[risco - 1].textContent).toBe('Explorar mercados');
@@ -41,10 +41,10 @@ describe('menu da abertura no celular', () => {
 
   it('"Criar conta grátis" é o único em destaque de CTA', async () => {
     const user = userEvent.setup();
-    const { container } = montar();
+    montar();
     await abrirMenu(user);
 
-    const ctas = container.querySelectorAll('.abm-menu .abm-menu-cta');
+    const ctas = document.body.querySelectorAll('.abm-menu .abm-menu-cta');
     expect(ctas).toHaveLength(1);
     expect(ctas[0].textContent).toBe('Criar conta grátis');
   });
@@ -61,6 +61,23 @@ describe('menu da abertura no celular', () => {
     expect(screen.queryByRole('navigation', { name: 'Menu' })).toBeNull();
   });
 
+  // A trava mais importante do arquivo. O menu vivia dentro de .abm-head,
+  // que está dentro de .abm — e .abm é position:fixed com z-index:1000,
+  // isto é, contexto de empilhamento próprio. Um z-index 9999 lá dentro
+  // não vale 9999 na página: vale 9999 DENTRO dos 1000 do .abm. Era isso
+  // que deixava o texto da home (que o Dashboard monta atrás da landing na
+  // rota "/") atravessar o menu.
+  it('o menu é filho do <body>, não do cabeçalho', async () => {
+    const user = userEvent.setup();
+    const { container } = montar();
+    await abrirMenu(user);
+
+    expect(container.querySelector('.abm-menu')).toBeNull();
+    const menu = document.body.querySelector('.abm-menu');
+    expect(menu).not.toBeNull();
+    expect(menu.parentElement).toBe(document.body);
+  });
+
   it('Esc fecha o menu', async () => {
     const user = userEvent.setup();
     montar();
@@ -73,10 +90,10 @@ describe('menu da abertura no celular', () => {
 
   it('clicar num item fecha o menu', async () => {
     const user = userEvent.setup();
-    const { container } = montar();
+    montar();
     await abrirMenu(user);
 
-    await user.click(container.querySelector('.abm-menu button'));
+    await user.click(document.body.querySelector('.abm-menu button'));
 
     expect(screen.queryByRole('navigation', { name: 'Menu' })).toBeNull();
   });
@@ -101,6 +118,9 @@ describe('o estilo do menu da abertura', () => {
 
   it('fica acima de tudo na home', () => {
     expect(regra).toContain('z-index:9999');
+    // fixed, não absolute: no <body> um absolute se mediria pela página
+    // inteira e o menu andaria junto com a rolagem.
+    expect(regra).toContain('position:fixed');
   });
 
   it('cada item tem alvo de toque de 44px', () => {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import heroBg from "../assets/hero-bg.jpg";
 import { CSS } from "../styles/appCss.js";
@@ -13,6 +14,7 @@ function Abertura(){
   const navigate = useNavigate();
   const [menuAberto, setMenuAberto] = useState(false);
   const cabecalhoRef = useRef(null);
+  const menuRef = useRef(null);
   const ir = (rota) => { setMenuAberto(false); navigate(rota); };
 
   // Fechar clicando fora. Antes só o <main> fechava o menu — tocar no
@@ -24,7 +26,12 @@ function Abertura(){
   useEffect(() => {
     if (!menuAberto) return undefined;
     const fechar = (e) => {
-      if (!cabecalhoRef.current?.contains(e.target)) setMenuAberto(false);
+      // O menu sai por portal pro <body>, então ele NÃO está dentro do
+      // cabeçalho: sem checar as duas referências, o próprio clique num
+      // item contaria como clique fora.
+      if (cabecalhoRef.current?.contains(e.target)) return;
+      if (menuRef.current?.contains(e.target)) return;
+      setMenuAberto(false);
     };
     const pelaTecla = (e) => { if (e.key === "Escape") setMenuAberto(false); };
     document.addEventListener("click", fechar);
@@ -58,13 +65,27 @@ function Abertura(){
             <svg viewBox="0 0 24 18"><line x1="1" y1="2" x2="23" y2="2"/><line x1="1" y1="9" x2="23" y2="9"/><line x1="1" y1="16" x2="23" y2="16"/></svg>
           </button>
         </div>
-        {menuAberto && (
-          <nav className="abm-menu" aria-label="Menu">
+        {/* POR PORTAL, no <body>, e não aqui dentro do cabeçalho.
+            =====================================================
+            O menu ficava dentro de .abm-head, que por sua vez está dentro
+            de .abm — e .abm é `position:fixed; z-index:1000`, ou seja, um
+            contexto de empilhamento próprio. Um z-index 9999 lá dentro não
+            vale 9999 na página: vale 9999 DENTRO dos 1000 do .abm. Basta
+            qualquer elemento da home (que o Dashboard monta atrás da
+            landing, na rota "/") subir acima disso pra que o menu apareça
+            atravessado pelo texto de trás, que foi o relato.
+
+            No <body> não há ancestral nenhum entre ele e a raiz: o 9999
+            passa a valer de verdade. Mesmo recurso do SheetMercado, pela
+            mesma razão. */}
+        {menuAberto && createPortal(
+          <nav className="abm-menu" aria-label="Menu" ref={menuRef}>
             <button onClick={()=>ir("/mercados")}>Explorar mercados</button>
             <div className="abm-menu-risco"/>
             <button onClick={()=>ir("/login")}>Entrar</button>
             <button className="abm-menu-cta" onClick={()=>ir("/cadastro")}>Criar conta grátis</button>
-          </nav>
+          </nav>,
+          document.body
         )}
       </header>
 
