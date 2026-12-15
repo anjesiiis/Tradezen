@@ -38,6 +38,19 @@ html,body,#root{height:100%;width:100%;margin:0;max-width:none!important;border-
 .auth-input{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:11px 13px;color:var(--text);font-size:14px;font-family:var(--font-b);outline:none;transition:border-color .15s;width:100%}
 .auth-input:focus{border-color:var(--accent)}
 .auth-input::placeholder{color:var(--text3)}
+/* Campo de senha com o olho. O input NAO ganha posicionamento: quem e
+   relative e o invólucro, senao o olho se ancoraria no card inteiro. */
+.auth-senha{position:relative;display:block}
+/* Espaco a direita pra senha longa nao passar por baixo do icone. */
+.auth-input-senha{padding-right:44px}
+.auth-olho{position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  display:flex;align-items:center;justify-content:center;padding:4px;
+  background:transparent;border:none;cursor:pointer;color:var(--text2);
+  transition:color .15s,opacity .15s;opacity:.85}
+.auth-olho:hover{opacity:1}
+/* Azul quando aberta: diz, sem texto, que a senha esta a mostra. */
+.auth-olho.aberto{color:var(--accent);opacity:1}
+.auth-olho:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 
 .auth-btn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:12px 16px;font-size:14px;font-weight:700;font-family:var(--font-b);cursor:pointer;transition:opacity .15s;margin-top:4px}
 .auth-btn:hover{opacity:.9}

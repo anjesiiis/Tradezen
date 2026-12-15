@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import AuthShell from "./theme.jsx";
 import { supabase, supabaseConfigurado } from "../lib/supabaseClient.js";
 import { useAuth } from "./AuthContext.jsx";
+import CampoSenha from "./CampoSenha.jsx";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -71,9 +72,7 @@ export default function Login() {
           </div>
           <div className="auth-field">
             <label>Senha</label>
-            <input
-              className="auth-input"
-              type="password"
+            <CampoSenha
               required
               placeholder="Sua senha"
               value={senha}

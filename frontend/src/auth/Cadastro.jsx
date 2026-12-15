@@ -4,6 +4,7 @@ import AuthShell from "./theme.jsx";
 import { supabase, supabaseConfigurado } from "../lib/supabaseClient.js";
 import { useAuth } from "./AuthContext.jsx";
 import { CRITERIOS, avaliarSenha } from "./forcaSenha.js";
+import CampoSenha from "./CampoSenha.jsx";
 
 export default function Cadastro() {
   const navigate = useNavigate();
@@ -154,15 +155,13 @@ export default function Cadastro() {
             </div>
             <div className="auth-field">
               <label>Senha</label>
-              <input
-                className="auth-input"
-                type="password"
+              <CampoSenha
                 required
                 minLength={8}
                 placeholder="Mínimo 8 caracteres"
                 value={senha}
                 onChange={e => setSenha(e.target.value)}
-                aria-describedby="forca-da-senha"
+                ariaDescribedBy="forca-da-senha"
               />
               {mostrarForca && (
                 <div id="forca-da-senha" className="senha-forca">
@@ -190,16 +189,14 @@ export default function Cadastro() {
             </div>
             <div className="auth-field">
               <label htmlFor="confirmar-senha">Confirmar senha</label>
-              <input
+              <CampoSenha
                 id="confirmar-senha"
-                className="auth-input"
-                type="password"
                 required
                 placeholder="Digite a senha novamente"
                 value={confirmacao}
                 onChange={e => setConfirmacao(e.target.value)}
-                aria-invalid={divergem || undefined}
-                aria-describedby="conferencia-da-senha"
+                ariaInvalid={divergem || undefined}
+                ariaDescribedBy="conferencia-da-senha"
               />
               {/* Sempre na árvore, mesmo vazio: com aria-live, um elemento
                   que só aparece depois não é anunciado por leitor de tela.
