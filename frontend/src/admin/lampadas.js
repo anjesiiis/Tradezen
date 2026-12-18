@@ -3,7 +3,7 @@ import { API_DO_PADRAO, templatesNiveisApi, templatesOcoApi, templatesTopoDuploA
 import { PADROES, configDoTemplate } from "./bandeira.js";
 import { candleDaData } from "./periodoDoPadrao.js";
 import { LINE_PAIRS_OCO, LINE_PAIRS_TOPO_DUPLO, STEPS_OCO, STEPS_TOPO_DUPLO } from "./padroesClassicos.js";
-import { classeDoPadrao, classeDoResultado, descricaoDoPadrao, ficaAcima, iconeDoPadrao } from "../lib/iconesPadroes.js";
+import { classeDoPadrao, descricaoDoPadrao, ficaAcima, iconeDoPadrao } from "../lib/iconesPadroes.js";
 
 // 💡 dos templates JÁ SALVOS de um ativo, em qualquer tela de marcação.
 // Cada lâmpada é clicável e abre o desenho daquele padrão — sem rótulo de
@@ -34,22 +34,6 @@ export const ROTA_DO_TIPO = {
   niveis: "/admin/templates/niveis",
 };
 
-/**
- * Classe da lâmpada NA TELA DE MARCAÇÃO: cor pelo desfecho quando há um,
- * cor pela direção quando não há.
- *
- * As classes de FORMA (cunha pontilhada, OCO invertido) vêm sempre da
- * direção e são preservadas — elas dizem qual é o desenho, não como ele
- * terminou, e perdê-las apagaria a diferença entre flâmula e cunha.
- */
-export function classeDaLampada(tipo, resultado) {
-  const porDirecao = classeDoPadrao(tipo);
-  const porResultado = classeDoResultado(resultado);
-  if (!porResultado) return porDirecao;
-  const forma = porDirecao.split(" ").filter((c) => !c.startsWith("cor-"));
-  return [porResultado, ...forma].join(" ");
-}
-
 export function rotuloDoTipo(tipo) {
   return ROTULOS[tipo] || tipo;
 }
@@ -79,11 +63,8 @@ export function useLampadas(ticker, gatilho) {
               // ícone próprio por padrão: dá pra ver de relance o que já
               // foi marcado naquele trecho e não rotular duas vezes
               icone: iconeDoPadrao(tipo),
-              // AQUI, na tela de marcação, a cor é o DESFECHO: verde
-              // sucesso, vermelho falha. Sem resultado registrado (ou com
-              // texto que não encaixa), volta pra cor da direção — é o que
-              // vale pros padrões que nem têm essa coluna, como os níveis.
-              classe: classeDaLampada(tipo, t.resultado),
+              // cor da direção (verde alta / vermelho baixa) e espelhamento
+              classe: classeDoPadrao(tipo),
               dica: descricaoDoPadrao(tipo, t.data_p1, rotuloDoTipo(tipo), t.resultado),
               // de baixa/neutro em cima do candle, de alta embaixo
               acima: ficaAcima(tipo),
