@@ -683,6 +683,12 @@ html,body,#root{height:100%;width:100%;margin:0;max-width:none!important;border-
 .cor-alta{filter:drop-shadow(0 0 4px rgba(38,166,154,.95)) drop-shadow(0 1px 2px rgba(0,0,0,.7))}
 .cor-baixa{filter:drop-shadow(0 0 4px rgba(239,83,80,.95)) drop-shadow(0 1px 2px rgba(0,0,0,.7))}
 .cor-neutro{filter:drop-shadow(0 0 4px rgba(240,185,11,.9)) drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+/* Cor por DESFECHO, so na tela de marcacao: verde deu certo, vermelho
+   falhou. Brilho mais forte que o da direcao (6px contra 4px) porque e a
+   informacao que se procura ao revisar o acervo. Emoji nao aceita fill
+   por CSS, e glifo da fonte — por isso a cor e o brilho em volta. */
+.res-sucesso{filter:drop-shadow(0 0 6px rgba(38,166,154,1)) drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.res-falha{filter:drop-shadow(0 0 6px rgba(239,83,80,1)) drop-shadow(0 1px 2px rgba(0,0,0,.7))}
 .lampada.cunha,.filtro-padrao-icone.cunha,.filtro-salvo-icone.cunha,.emoji-marcacao.cunha{border-bottom:1.5px dotted currentColor;border-radius:0}
 .filtro-padrao-icone.invertido,.filtro-salvo-icone.invertido{display:inline-block;transform:scaleY(-1)}
 .lampada.invertido{transform:translate(-50%,-100%) scaleY(-1)}

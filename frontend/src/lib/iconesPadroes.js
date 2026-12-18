@@ -68,6 +68,39 @@ export const COR_DA_DIRECAO = {
   neutro: "#f0b90b",
 };
 
+// ── COR POR RESULTADO (só na tela de marcação do admin) ──────
+// Na tela de templates a lâmpada deixa de falar da DIREÇÃO e passa a falar
+// do DESFECHO: verde deu certo, vermelho falhou. Quem está revisando 367
+// marcações precisa bater o olho e ver o que já foi conferido, e a direção
+// ele já sabe — está no nome do padrão que ele abriu e no lado em que o
+// ícone fica (de alta embaixo do candle, de baixa em cima).
+//
+// Fora do admin nada muda: o gráfico do site continua colorindo por
+// direção, que é a informação que interessa a quem está só olhando.
+export const COR_DO_RESULTADO = {
+  sucesso: "#26a69a",   // --verde
+  falha: "#ef5350",     // --vermelho
+};
+
+/** A coluna `resultado` é texto livre: "Sucesso", "sucessso", "Falha",
+ *  "sucesso no padrao"... Mesma regra do backend (_resultado_normalizado
+ *  em padroes_marcados.py) — as duas pontas têm que concordar, senão a
+ *  lâmpada do admin diz uma coisa e o gráfico do site diz outra. */
+export function resultadoNormalizado(texto) {
+  if (!texto) return null;
+  const t = String(texto).toLowerCase();
+  if (t.includes("sucesso")) return "sucesso";
+  if (t.includes("falh")) return "falha";
+  return null;   // texto que não encaixa: cai na cor da direção
+}
+
+/** Classe da lâmpada por desfecho, ou null quando não há desfecho
+ *  registrado — aí quem manda na cor continua sendo a direção. */
+export function classeDoResultado(resultado) {
+  const r = resultadoNormalizado(resultado);
+  return r ? `res-${r}` : null;
+}
+
 /** Normaliza o jeito como cada parte do sistema nomeia o padrão. */
 export function chaveDoPadrao(tipo = "") {
   return String(tipo)
